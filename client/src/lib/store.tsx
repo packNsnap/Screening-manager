@@ -203,8 +203,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const bulkAssignVerifier = (screeningIds: string[], verifierId: string): number => {
+    // Count matches before updating
     let assignedCount = 0;
-    setScreenings(prev => prev.map(s => {
+    const updated = screenings.map(s => {
       if (screeningIds.includes(s.screening_id)) {
         assignedCount++;
         return {
@@ -213,7 +214,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
       }
       return s;
-    }));
+    });
+    setScreenings(updated);
     return assignedCount;
   };
 
