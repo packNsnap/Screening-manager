@@ -23,6 +23,7 @@ interface AppContextType extends AppState {
   deleteVerifier: (id: string) => void;
   importScreenings: (data: any[]) => void; // Simplified type for bulk import
   importClosing: (data: any[]) => void;
+  updateScreeningFees: (id: string, initialPrice: number, additionalFees: number) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -186,11 +187,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const updateScreeningFees = (id: string, initialPrice: number, additionalFees: number) => {
+    setScreenings(prev => prev.map(s => {
+      if (s.id === id) {
+        return {
+          ...s,
+          initial_price: initialPrice,
+          additional_fees: additionalFees,
+          total_fee: initialPrice + additionalFees
+        };
+      }
+      return s;
+    }));
+  };
+
   return (
     <AppContext.Provider value={{
       screenings, countries, verifiers, user,
       login, logout, addScreening, updateScreeningStatus,
-      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing
+      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing, updateScreeningFees
     }}>
       {children}
     </AppContext.Provider>

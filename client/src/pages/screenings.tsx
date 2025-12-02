@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw } from "lucide-react";
+import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -45,9 +45,12 @@ function getAgeStatus(days: number) {
 }
 
 export default function Screenings() {
-  const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier } = useApp();
+  const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier, updateScreeningFees } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editFeeOpen, setEditFeeOpen] = useState(false);
+  const [editingScreening, setEditingScreening] = useState<any>(null);
+  const [editFees, setEditFees] = useState({ initial: 0, additional: 0 });
   const { toast } = useToast();
 
   // Filter Logic
@@ -376,36 +379,50 @@ export default function Screenings() {
                       ${screening.total_fee.toFixed(2)}
                     </TableCell>
                     <TableCell>
-                      {screening.status === 'Open' && (
+                      <div className="flex gap-1">
                         <Button 
                           variant="ghost" 
                           size="icon" 
                           className="opacity-0 group-hover:opacity-100"
                           onClick={() => {
-                            // Simple quick close for prototype
-                            const fees = prompt("Enter additional fees (if any):", "0");
-                            if (fees !== null) {
-                              updateScreeningStatus(screening.id, 'Closed', parseFloat(fees));
-                              toast({ title: "Screening Closed", description: `ID: ${screening.screening_id}` });
-                            }
+                            setEditingScreening(screening);
+                            setEditFees({ initial: screening.initial_price, additional: screening.additional_fees || 0 });
+                            setEditFeeOpen(true);
                           }}
                         >
-                          <CheckCircle className="w-4 h-4 text-emerald-500" />
+                          <DollarSign className="w-4 h-4 text-amber-500" />
                         </Button>
-                      )}
-                      {screening.status === 'Closed' && (
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="opacity-0 group-hover:opacity-100"
-                          onClick={() => {
-                            reopenScreening(screening.id);
-                            toast({ title: "Screening Reopened", description: `ID: ${screening.screening_id} is now Open` });
-                          }}
-                        >
-                          <RotateCcw className="w-4 h-4 text-blue-500" />
-                        </Button>
-                      )}
+                        {screening.status === 'Open' && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="opacity-0 group-hover:opacity-100"
+                            onClick={() => {
+                              // Simple quick close for prototype
+                              const fees = prompt("Enter additional fees (if any):", "0");
+                              if (fees !== null) {
+                                updateScreeningStatus(screening.id, 'Closed', parseFloat(fees));
+                                toast({ title: "Screening Closed", description: `ID: ${screening.screening_id}` });
+                              }
+                            }}
+                          >
+                            <CheckCircle className="w-4 h-4 text-emerald-500" />
+                          </Button>
+                        )}
+                        {screening.status === 'Closed' && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="opacity-0 group-hover:opacity-100"
+                            onClick={() => {
+                              reopenScreening(screening.id);
+                              toast({ title: "Screening Reopened", description: `ID: ${screening.screening_id} is now Open` });
+                            }}
+                          >
+                            <RotateCcw className="w-4 h-4 text-blue-500" />
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -413,6 +430,59 @@ export default function Screenings() {
             </Table>
           </CardContent>
         </Card>
+
+        {/* Edit Fees Dialog */}
+        <Dialog open={editFeeOpen} onOpenChange={setEditFeeOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Edit Fees - {editingScreening?.screening_id}</DialogTitle>
+            </DialogHeader>
+            {editingScreening && (
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="initial-fee" className="text-right">Initial Price</Label>
+                  <Input 
+                    id="initial-fee" 
+                    type="number"
+                    step="0.01"
+                    value={editFees.initial}
+                    onChange={e => setEditFees({...editFees, initial: parseFloat(e.target.value) || 0})}
+                    className="col-span-3" 
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="additional-fee" className="text-right">Additional Fees</Label>
+                  <Input 
+                    id="additional-fee" 
+                    type="number"
+                    step="0.01"
+                    value={editFees.additional}
+                    onChange={e => setEditFees({...editFees, additional: parseFloat(e.target.value) || 0})}
+                    className="col-span-3" 
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4 pt-2 border-t border-border">
+                  <Label className="text-right font-semibold">Total</Label>
+                  <div className="col-span-3">
+                    <div className="text-2xl font-bold font-display">
+                      ${(editFees.initial + editFees.additional).toFixed(2)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditFeeOpen(false)}>Cancel</Button>
+              <Button onClick={() => {
+                if (editingScreening) {
+                  updateScreeningFees(editingScreening.id, editFees.initial, editFees.additional);
+                  toast({ title: "Fees Updated", description: `ID: ${editingScreening.screening_id} - Total: $${(editFees.initial + editFees.additional).toFixed(2)}` });
+                  setEditFeeOpen(false);
+                }
+              }}>Save Changes</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </Layout>
   );
