@@ -10,10 +10,39 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { MOCK_COUNTRIES } from "@/lib/mock-data";
-import { Plus, Globe, DollarSign, Save } from "lucide-react";
+import { Globe, DollarSign, Save, Edit2 } from "lucide-react";
+import { useApp } from "@/lib/store";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Products() {
+  const { countries, addCountry, updateCountryPrice } = useApp();
+  const { toast } = useToast();
+
+  const [newCountry, setNewCountry] = useState({ country: '', price: '' });
+  const [editingCountry, setEditingCountry] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState('');
+
+  const handleAdd = () => {
+    if (!newCountry.country || !newCountry.price) return;
+    addCountry({ country: newCountry.country, price: parseFloat(newCountry.price) });
+    setNewCountry({ country: '', price: '' });
+    toast({ title: "Product Added", description: `${newCountry.country} added to catalog.` });
+  };
+
+  const startEdit = (country: string, price: number) => {
+    setEditingCountry(country);
+    setEditPrice(price.toString());
+  };
+
+  const saveEdit = () => {
+    if (editingCountry) {
+      updateCountryPrice(editingCountry, parseFloat(editPrice));
+      setEditingCountry(null);
+      toast({ title: "Price Updated", description: `New price for ${editingCountry} saved.` });
+    }
+  };
+
   return (
     <Layout>
       <div className="space-y-8">
@@ -43,16 +72,31 @@ export default function Products() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {MOCK_COUNTRIES.map((c, i) => (
+                  {countries.map((c, i) => (
                     <TableRow key={i}>
                       <TableCell className="font-medium">{c.country}</TableCell>
                       <TableCell className="text-right font-mono text-muted-foreground">
-                        ${c.price.toFixed(2)}
+                        {editingCountry === c.country ? (
+                          <Input 
+                            type="number" 
+                            className="h-8 w-24 ml-auto" 
+                            value={editPrice} 
+                            onChange={e => setEditPrice(e.target.value)}
+                          />
+                        ) : (
+                          `$${c.price.toFixed(2)}`
+                        )}
                       </TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="sm" className="text-primary">
-                          Edit
-                        </Button>
+                        {editingCountry === c.country ? (
+                          <Button variant="ghost" size="sm" className="text-green-600" onClick={saveEdit}>
+                            Save
+                          </Button>
+                        ) : (
+                          <Button variant="ghost" size="sm" className="text-primary" onClick={() => startEdit(c.country, c.price)}>
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -70,16 +114,26 @@ export default function Products() {
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Country Name</label>
-                  <Input placeholder="e.g. Netherlands" />
+                  <Input 
+                    placeholder="e.g. Netherlands" 
+                    value={newCountry.country}
+                    onChange={e => setNewCountry({...newCountry, country: e.target.value})}
+                  />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">Standard Price ($)</label>
                   <div className="relative">
                     <DollarSign className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input type="number" placeholder="0.00" className="pl-8" />
+                    <Input 
+                      type="number" 
+                      placeholder="0.00" 
+                      className="pl-8" 
+                      value={newCountry.price}
+                      onChange={e => setNewCountry({...newCountry, price: e.target.value})}
+                    />
                   </div>
                 </div>
-                <Button className="w-full gap-2 mt-4">
+                <Button className="w-full gap-2 mt-4" onClick={handleAdd}>
                   <Save className="w-4 h-4" />
                   Save Product
                 </Button>

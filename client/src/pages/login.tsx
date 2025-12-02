@@ -3,14 +3,26 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Link, useLocation } from "wouter";
+import { useApp } from "@/lib/store";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
   const [_, setLocation] = useLocation();
+  const { login } = useApp();
+  const { toast } = useToast();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Mock login - in a real app this would hit an API
-    setLocation("/dashboard");
+    if (username === "plexususer" && password === "admin321!") {
+      login(username);
+      setLocation("/dashboard");
+      toast({ title: "Welcome back", description: "Successfully logged in to Plexus Admin." });
+    } else {
+      toast({ title: "Login Failed", description: "Invalid credentials. Try plexususer / admin321!", variant: "destructive" });
+    }
   };
 
   return (
@@ -29,11 +41,23 @@ export default function Login() {
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="username">Username</Label>
-                <Input id="username" placeholder="plexususer" required />
+                <Input 
+                  id="username" 
+                  placeholder="plexususer" 
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required 
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" required />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required 
+                />
               </div>
               <Button type="submit" className="w-full text-base py-5 mt-2">
                 Sign In

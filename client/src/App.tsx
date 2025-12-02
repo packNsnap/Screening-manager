@@ -9,6 +9,7 @@ import Screenings from "@/pages/screenings";
 import Products from "@/pages/products";
 import BulkUpload from "@/pages/upload";
 import Login from "@/pages/login";
+import { AppProvider } from "@/lib/store";
 
 function Router() {
   return (
@@ -26,10 +27,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AppProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AppProvider>
     </QueryClientProvider>
   );
 }

@@ -1,28 +1,37 @@
 import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MOCK_SCREENINGS } from "@/lib/mock-data";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Activity, CheckCircle, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useApp } from "@/lib/store";
+import { format, subMonths } from "date-fns";
 
 export default function Dashboard() {
-  const totalScreenings = MOCK_SCREENINGS.length;
-  const openRevenue = MOCK_SCREENINGS
+  const { screenings } = useApp();
+
+  const totalScreenings = screenings.length;
+  const openRevenue = screenings
     .filter(s => s.status === 'Open')
     .reduce((acc, curr) => acc + curr.initial_price, 0);
-  const closedRevenue = MOCK_SCREENINGS
+  const closedRevenue = screenings
     .filter(s => s.status === 'Closed')
     .reduce((acc, curr) => acc + curr.total_fee, 0);
   
-  // Mock monthly data
-  const chartData = [
-    { name: 'Jan', total: 1200 },
-    { name: 'Feb', total: 2100 },
-    { name: 'Mar', total: 1800 },
-    { name: 'Apr', total: 2400 },
-    { name: 'May', total: 3200 },
-    { name: 'Jun', total: 2800 },
-  ];
+  // Calculate monthly revenue for the last 6 months
+  const chartData = Array.from({ length: 6 }).map((_, i) => {
+    const date = subMonths(new Date(), 5 - i);
+    const monthKey = format(date, 'yyyy-MM');
+    const monthLabel = format(date, 'MMM');
+    
+    const total = screenings
+      .filter(s => {
+        const sDate = s.date_closed ? new Date(s.date_closed) : new Date(s.date_submitted);
+        return format(sDate, 'yyyy-MM') === monthKey;
+      })
+      .reduce((acc, s) => acc + (s.status === 'Closed' ? s.total_fee : s.initial_price), 0);
+
+    return { name: monthLabel, total };
+  });
 
   return (
     <Layout>
@@ -42,7 +51,7 @@ export default function Dashboard() {
             <CardContent>
               <div className="text-2xl font-bold font-display">{totalScreenings}</div>
               <p className="text-xs text-muted-foreground">
-                +20.1% from last month
+                All time records
               </p>
             </CardContent>
           </Card>
@@ -68,7 +77,7 @@ export default function Dashboard() {
             <CardContent>
               <div className="text-2xl font-bold font-display">${closedRevenue.toFixed(2)}</div>
               <p className="text-xs text-muted-foreground">
-                +12% from last month
+                Realized revenue
               </p>
             </CardContent>
           </Card>
@@ -78,7 +87,7 @@ export default function Dashboard() {
         <div className="grid gap-4 md:grid-cols-7">
           <Card className="col-span-4 hover:shadow-md transition-shadow">
             <CardHeader>
-              <CardTitle>Revenue Overview</CardTitle>
+              <CardTitle>Revenue Trend</CardTitle>
             </CardHeader>
             <CardContent className="pl-2">
               <div className="h-[300px]">
@@ -125,7 +134,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {MOCK_SCREENINGS.slice(0, 5).map((s) => (
+                {screenings.slice(0, 5).map((s) => (
                   <div key={s.id} className="flex items-center">
                     <div className={cn(
                       "w-2 h-2 rounded-full mr-4",

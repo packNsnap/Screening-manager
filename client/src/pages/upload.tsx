@@ -1,10 +1,45 @@
 import { Layout } from "@/components/Layout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Upload as UploadIcon, FileSpreadsheet, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Upload as UploadIcon, FileSpreadsheet, CheckCircle2, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useApp } from "@/lib/store";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import Papa from "papaparse";
 
 export default function BulkUpload() {
+  const { importScreenings, importClosing } = useApp();
+  const { toast } = useToast();
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'initial' | 'close') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+
+    Papa.parse(file, {
+      header: true,
+      complete: (results) => {
+        setTimeout(() => { // Simulate network delay
+          if (type === 'initial') {
+            importScreenings(results.data);
+            toast({ title: "Import Successful", description: `Imported ${results.data.length} new records.` });
+          } else {
+            importClosing(results.data);
+            toast({ title: "Update Successful", description: `Processed updates for ${results.data.length} records.` });
+          }
+          setIsUploading(false);
+        }, 1000);
+      },
+      error: (error) => {
+        toast({ title: "Import Failed", description: error.message, variant: "destructive" });
+        setIsUploading(false);
+      }
+    });
+  };
+
   return (
     <Layout>
       <div className="space-y-8">
@@ -22,51 +57,46 @@ export default function BulkUpload() {
           <TabsContent value="initial">
             <Card className="border-dashed border-2 border-border shadow-none bg-muted/10">
               <CardContent className="flex flex-col items-center justify-center py-16 text-center space-y-6">
-                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-4">
-                  <UploadIcon className="w-10 h-10 text-primary" />
+                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-4 relative">
+                  {isUploading ? (
+                    <Loader2 className="w-10 h-10 text-primary animate-spin" />
+                  ) : (
+                    <UploadIcon className="w-10 h-10 text-primary" />
+                  )}
                 </div>
                 <div className="space-y-2 max-w-md">
                   <h3 className="text-xl font-semibold">Upload Initial Data Sheet</h3>
                   <p className="text-muted-foreground text-sm">
-                    Drag and drop your Excel or CSV file here. Must contain columns: Screening ID, Country, Service, Applicant Name, Date Submitted.
+                    Select a CSV file. Required columns: Screening ID, Country, Service, Applicant Name.
                   </p>
                 </div>
                 <div className="flex gap-4">
-                  <Button variant="outline">Download Template</Button>
-                  <Button>Select File</Button>
+                  <div className="relative">
+                    <input 
+                      type="file" 
+                      accept=".csv" 
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => handleFileUpload(e, 'initial')}
+                      disabled={isUploading}
+                    />
+                    <Button disabled={isUploading}>
+                      {isUploading ? "Processing..." : "Select CSV File"}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
-            
-            <div className="mt-8">
-              <h4 className="text-sm font-medium text-muted-foreground mb-4">Recent Uploads</h4>
-              <Card>
-                <CardContent className="p-0">
-                  <div className="divide-y divide-border">
-                    <div className="p-4 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <FileSpreadsheet className="w-5 h-5 text-green-600" />
-                        <div>
-                          <p className="font-medium text-sm">batch_jan_24.xlsx</p>
-                          <p className="text-xs text-muted-foreground">Uploaded 2 hours ago • 15 records</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-emerald-600 text-xs font-medium bg-emerald-50 px-2 py-1 rounded-full">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Processed
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
           </TabsContent>
 
           <TabsContent value="close">
             <Card className="border-dashed border-2 border-border shadow-none bg-muted/10">
               <CardContent className="flex flex-col items-center justify-center py-16 text-center space-y-6">
                 <div className="w-20 h-20 bg-amber-500/10 rounded-full flex items-center justify-center mb-4">
-                  <UploadIcon className="w-10 h-10 text-amber-600" />
+                   {isUploading ? (
+                    <Loader2 className="w-10 h-10 text-amber-600 animate-spin" />
+                  ) : (
+                    <UploadIcon className="w-10 h-10 text-amber-600" />
+                  )}
                 </div>
                 <div className="space-y-2 max-w-md">
                   <h3 className="text-xl font-semibold">Upload Closing Data Sheet</h3>
@@ -75,8 +105,18 @@ export default function BulkUpload() {
                   </p>
                 </div>
                 <div className="flex gap-4">
-                  <Button variant="outline">Download Template</Button>
-                  <Button className="bg-amber-600 hover:bg-amber-700 text-white">Select Closing File</Button>
+                  <div className="relative">
+                     <input 
+                      type="file" 
+                      accept=".csv" 
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={(e) => handleFileUpload(e, 'close')}
+                      disabled={isUploading}
+                    />
+                    <Button className="bg-amber-600 hover:bg-amber-700 text-white" disabled={isUploading}>
+                       {isUploading ? "Processing..." : "Select Closing CSV"}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
