@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { CountryPrice, Screening, MOCK_COUNTRIES, MOCK_SCREENINGS } from './mock-data';
+import { CountryPrice, Screening, MOCK_COUNTRIES, MOCK_SCREENINGS, Verifier, MOCK_VERIFIERS } from './mock-data';
 
 interface AppState {
   screenings: Screening[];
   countries: CountryPrice[];
+  verifiers: Verifier[];
   user: string | null;
 }
 
@@ -17,6 +18,9 @@ interface AppContextType extends AppState {
   deleteCountry: (countryName: string) => void;
   reopenScreening: (id: string) => void;
   updateVerifier: (id: string, verifier: string) => void;
+  addVerifier: (verifier: Verifier) => void;
+  updateVerifierInfo: (id: string, name: string, countries: string[]) => void;
+  deleteVerifier: (id: string) => void;
   importScreenings: (data: any[]) => void; // Simplified type for bulk import
   importClosing: (data: any[]) => void;
 }
@@ -26,15 +30,18 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [screenings, setScreenings] = useState<Screening[]>(MOCK_SCREENINGS);
   const [countries, setCountries] = useState<CountryPrice[]>(MOCK_COUNTRIES);
+  const [verifiers, setVerifiers] = useState<Verifier[]>(MOCK_VERIFIERS);
   const [user, setUser] = useState<string | null>(null);
 
   // Persist to localStorage for "session" feeling during prototype
   useEffect(() => {
     const storedScreenings = localStorage.getItem('plexus_screenings');
     const storedCountries = localStorage.getItem('plexus_countries');
+    const storedVerifiers = localStorage.getItem('plexus_verifiers');
     const storedUser = localStorage.getItem('plexus_user');
     if (storedScreenings) setScreenings(JSON.parse(storedScreenings));
     if (storedCountries) setCountries(JSON.parse(storedCountries));
+    if (storedVerifiers) setVerifiers(JSON.parse(storedVerifiers));
     if (storedUser) setUser(storedUser);
   }, []);
 
@@ -45,6 +52,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     localStorage.setItem('plexus_countries', JSON.stringify(countries));
   }, [countries]);
+
+  useEffect(() => {
+    localStorage.setItem('plexus_verifiers', JSON.stringify(verifiers));
+  }, [verifiers]);
 
   useEffect(() => {
     if (user) {
@@ -125,6 +136,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const addVerifier = (verifier: Verifier) => {
+    setVerifiers(prev => [...prev, verifier]);
+  };
+
+  const updateVerifierInfo = (id: string, name: string, countries: string[]) => {
+    setVerifiers(prev => prev.map(v => v.id === id ? { ...v, name, countries } : v));
+  };
+
+  const deleteVerifier = (id: string) => {
+    setVerifiers(prev => prev.filter(v => v.id !== id));
+    setScreenings(prev => prev.map(s => s.verifier === id ? { ...s, verifier: undefined } : s));
+  };
+
   const importScreenings = (data: any[]) => {
     // Basic mapping logic simulating the bulk upload
     const newScreenings = data.map(row => ({
@@ -164,9 +188,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      screenings, countries, user,
+      screenings, countries, verifiers, user,
       login, logout, addScreening, updateScreeningStatus,
-      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, importScreenings, importClosing
+      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing
     }}>
       {children}
     </AppContext.Provider>

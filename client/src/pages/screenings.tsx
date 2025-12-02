@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, User, Save } from "lucide-react";
+import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -21,11 +21,9 @@ import { useToast } from "@/hooks/use-toast";
 import { format, subMonths } from "date-fns";
 
 export default function Screenings() {
-  const { screenings, countries, addScreening, updateScreeningStatus, reopenScreening, updateVerifier } = useApp();
+  const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [editingVerifier, setEditingVerifier] = useState<string | null>(null);
-  const [verifierInput, setVerifierInput] = useState("");
   const { toast } = useToast();
 
   // Filter Logic
@@ -280,7 +278,7 @@ export default function Screenings() {
                   <TableHead>Service</TableHead>
                   <TableHead>Submitted</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Verifier</TableHead>
+                  <TableHead className="w-[150px]">Verifier</TableHead>
                   <TableHead className="text-right">Total Fee</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
@@ -316,48 +314,26 @@ export default function Screenings() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {editingVerifier === screening.id ? (
-                        <div className="flex gap-1">
-                          <Input 
-                            value={verifierInput}
-                            onChange={e => setVerifierInput(e.target.value)}
-                            placeholder="Enter verifier name"
-                            className="h-8 text-sm"
-                          />
-                          <Button 
-                            size="sm" 
-                            variant="ghost"
-                            className="text-green-600 h-8"
-                            onClick={() => {
-                              updateVerifier(screening.id, verifierInput);
-                              setEditingVerifier(null);
-                              toast({ title: "Verifier Updated", description: `${verifierInput || 'Cleared'} assigned to ${screening.screening_id}` });
-                            }}
-                          >
-                            <Save className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div 
-                          onClick={() => {
-                            setEditingVerifier(screening.id);
-                            setVerifierInput(screening.verifier || '');
-                          }}
-                          className="text-sm text-muted-foreground group/verifier cursor-pointer hover:bg-muted/50 px-2 py-1 rounded transition-colors flex items-center gap-1"
-                        >
-                          {screening.verifier ? (
-                            <>
-                              <User className="w-3 h-3" />
-                              {screening.verifier}
-                            </>
-                          ) : (
-                            <>
-                              <User className="w-3 h-3 opacity-30" />
-                              <span className="opacity-50">Click to assign</span>
-                            </>
-                          )}
-                        </div>
-                      )}
+                      <Select 
+                        value={screening.verifier || ''} 
+                        onValueChange={(value) => {
+                          updateVerifier(screening.id, value);
+                          toast({ title: "Verifier Assigned", description: `${verifiers.find(v => v.id === value)?.name || 'Unassigned'} assigned to ${screening.screening_id}` });
+                        }}
+                      >
+                        <SelectTrigger className="h-8 text-sm">
+                          <SelectValue placeholder="Select verifier" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Unassigned</SelectItem>
+                          {verifiers
+                            .filter(v => v.countries.includes(screening.country))
+                            .map(v => (
+                              <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                            ))
+                          }
+                        </SelectContent>
+                      </Select>
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       ${screening.total_fee.toFixed(2)}

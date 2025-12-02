@@ -6,7 +6,8 @@ import {
   Upload, 
   LogOut, 
   Menu,
-  X
+  X,
+  Users
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/screenings", icon: FileText, label: "Screenings" },
     { href: "/products", icon: Globe, label: "Products" },
+    { href: "/verifiers", icon: Users, label: "Verifiers" },
     { href: "/upload", icon: Upload, label: "Bulk Upload" },
   ];
 

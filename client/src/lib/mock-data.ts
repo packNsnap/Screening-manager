@@ -18,6 +18,12 @@ export interface CountryPrice {
   price: number;
 }
 
+export interface Verifier {
+  id: string;
+  name: string;
+  countries: string[];
+}
+
 export const MOCK_COUNTRIES: CountryPrice[] = [
   { country: 'United States', price: 45.00 },
   { country: 'United Kingdom', price: 55.00 },
@@ -99,6 +105,13 @@ export const MOCK_SCREENINGS: Screening[] = [
     status: 'Closed',
     verifier: 'Alex Rodriguez'
   }
+];
+
+export const MOCK_VERIFIERS: Verifier[] = [
+  { id: '1', name: 'Sarah Johnson', countries: ['United States', 'Canada'] },
+  { id: '2', name: 'Mike Chen', countries: ['United Kingdom', 'Australia'] },
+  { id: '3', name: 'Emily Davis', countries: ['Germany', 'France'] },
+  { id: '4', name: 'Alex Rodriguez', countries: ['Japan', 'Singapore'] }
 ];
 
 // Simulating a simple store for the prototype

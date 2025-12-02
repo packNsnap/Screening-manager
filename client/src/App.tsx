@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Screenings from "@/pages/screenings";
 import Products from "@/pages/products";
+import Verifiers from "@/pages/verifiers";
 import BulkUpload from "@/pages/upload";
 import Login from "@/pages/login";
 import { AppProvider } from "@/lib/store";
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/screenings" component={Screenings} />
       <Route path="/products" component={Products} />
+      <Route path="/verifiers" component={Verifiers} />
       <Route path="/upload" component={BulkUpload} />
       <Route component={NotFound} />
     </Switch>
