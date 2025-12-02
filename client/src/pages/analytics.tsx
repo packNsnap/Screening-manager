@@ -1,9 +1,13 @@
 import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { TrendingUp, Calendar, Zap } from "lucide-react";
+import { TrendingUp, Calendar, Zap, Download } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useRef } from "react";
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 // Calculate turnaround time in calendar days
 function getTurnaroundDays(startDate: string, endDate: string): number {
@@ -34,6 +38,7 @@ function getBusinessDaysElapsed(dateString: string, endDate?: string): number {
 
 export default function Analytics() {
   const { screenings } = useApp();
+  const analyticsRef = useRef<HTMLDivElement>(null);
 
   // Filter only closed screenings
   const closedScreenings = screenings.filter(s => s.status === 'Closed' && s.date_closed);
@@ -89,12 +94,60 @@ export default function Analytics() {
     chartData.reduce((sum, item) => sum + item.avgCalendar, 0) / chartData.length
   );
 
+  const handleExportPDF = async () => {
+    if (!analyticsRef.current) return;
+
+    try {
+      const canvas = await html2canvas(analyticsRef.current, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        logging: false,
+        useCORS: true
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const imgWidth = 190;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let yPosition = 10;
+
+      // Title
+      pdf.setFontSize(18);
+      pdf.text('ETA Analytics Report', 10, yPosition);
+      yPosition += 15;
+
+      // Date
+      pdf.setFontSize(10);
+      pdf.setTextColor(128);
+      pdf.text(`Generated: ${new Date().toLocaleDateString()}`, 10, yPosition);
+      yPosition += 10;
+
+      // Add the captured content
+      pdf.addImage(imgData, 'PNG', 10, yPosition, imgWidth, Math.min(imgHeight, 250));
+
+      pdf.save(`ETA_Analytics_${new Date().toISOString().split('T')[0]}.pdf`);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+    }
+  };
+
   return (
     <Layout>
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">ETA Analytics</h1>
-          <p className="text-muted-foreground mt-2">Track average turnaround times across countries.</p>
+      <div ref={analyticsRef} className="space-y-8">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-foreground">ETA Analytics</h1>
+            <p className="text-muted-foreground mt-2">Track average turnaround times across countries.</p>
+          </div>
+          <Button onClick={handleExportPDF} className="gap-2 mt-1">
+            <Download className="w-4 h-4" />
+            Export PDF
+          </Button>
         </div>
 
         {/* Key Metrics */}
