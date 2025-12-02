@@ -1,12 +1,25 @@
 import { Layout } from "@/components/Layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Upload as UploadIcon, FileSpreadsheet, CheckCircle2, Loader2 } from "lucide-react";
+import { Upload as UploadIcon, FileSpreadsheet, CheckCircle2, Loader2, Download } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApp } from "@/lib/store";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import Papa from "papaparse";
+
+function downloadTemplate(filename: string, headers: string[], sampleData: string[]) {
+  const csvContent = [headers.join(','), ...sampleData].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 
 export default function BulkUpload() {
   const { importScreenings, importClosing } = useApp();
@@ -71,6 +84,22 @@ export default function BulkUpload() {
                   </p>
                 </div>
                 <div className="flex gap-4">
+                  <Button 
+                    variant="outline"
+                    className="gap-2"
+                    onClick={() => downloadTemplate(
+                      'screening_template.csv',
+                      ['Screening ID', 'Country', 'Service', 'Applicant Name', 'Date Submitted'],
+                      [
+                        'SCR-2024-001,United States,Standard Background,John Smith,2024-12-02',
+                        'SCR-2024-002,United Kingdom,Criminal Record Check,Jane Doe,2024-12-02',
+                        'SCR-2024-003,Germany,Education Verification,Hans Mueller,2024-12-02'
+                      ]
+                    )}
+                  >
+                    <Download className="w-4 h-4" />
+                    Download Template
+                  </Button>
                   <div className="relative">
                     <input 
                       type="file" 
@@ -105,6 +134,22 @@ export default function BulkUpload() {
                   </p>
                 </div>
                 <div className="flex gap-4">
+                  <Button 
+                    variant="outline"
+                    className="gap-2"
+                    onClick={() => downloadTemplate(
+                      'screening_closing_template.csv',
+                      ['Screening ID', 'Date Closed', 'Additional Fees'],
+                      [
+                        'SCR-2024-001,2024-12-05,0',
+                        'SCR-2024-002,2024-12-06,15.50',
+                        'SCR-2024-003,2024-12-07,0'
+                      ]
+                    )}
+                  >
+                    <Download className="w-4 h-4" />
+                    Download Template
+                  </Button>
                   <div className="relative">
                      <input 
                       type="file" 
