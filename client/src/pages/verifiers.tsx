@@ -75,12 +75,23 @@ export default function Verifiers() {
       .map(id => id.trim())
       .filter(id => id.length > 0);
 
+    console.log("Trying to assign IDs:", ids);
+    console.log("Available screenings:", screenings.map(s => ({ id: s.id, screening_id: s.screening_id })));
+
     const assigned = doBulkAssign(ids, selectedVerifier);
     
-    toast({ 
-      title: "Screenings Assigned", 
-      description: `Successfully assigned ${assigned} screening(s)` 
-    });
+    if (assigned === 0) {
+      toast({ 
+        title: "No screenings found", 
+        description: `Could not find screenings with IDs: ${ids.join(", ")}. Check the Screenings tab for correct IDs.`,
+        variant: "destructive"
+      });
+    } else {
+      toast({ 
+        title: "Screenings Assigned", 
+        description: `Successfully assigned ${assigned} screening(s)` 
+      });
+    }
 
     setIsBulkAssignOpen(false);
     setBulkAssignIds('');
@@ -134,7 +145,7 @@ export default function Verifiers() {
                       className="w-full h-32 p-3 border border-border rounded-md font-mono text-sm bg-background text-foreground"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Supports comma-separated or line-separated IDs
+                      Use the Screening ID column from the Screenings tab (e.g., SCR-2024-001), or go to Screenings tab to copy the exact IDs
                     </p>
                   </div>
                 </div>
