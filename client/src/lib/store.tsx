@@ -172,13 +172,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       data.forEach(row => {
         const index = next.findIndex(s => s.screening_id === String(row['Screening ID']));
         if (index !== -1) {
-          const additional = parseFloat(row['Additional Fees'] || '0');
+          const newAdditionalFees = parseFloat(row['Additional Fees'] || '0');
+          const existingAdditionalFees = next[index].additional_fees || 0;
+          const totalAdditionalFees = existingAdditionalFees + newAdditionalFees;
           next[index] = {
             ...next[index],
             status: 'Closed',
             date_closed: row['Date Closed'],
-            additional_fees: additional,
-            total_fee: next[index].initial_price + additional
+            additional_fees: totalAdditionalFees,
+            total_fee: next[index].initial_price + totalAdditionalFees
           };
         }
       });
