@@ -315,17 +315,19 @@ export default function Screenings() {
                     </TableCell>
                     <TableCell>
                       <Select 
-                        value={screening.verifier || ''} 
+                        value={screening.verifier || 'unassigned'} 
                         onValueChange={(value) => {
-                          updateVerifier(screening.id, value);
-                          toast({ title: "Verifier Assigned", description: `${verifiers.find(v => v.id === value)?.name || 'Unassigned'} assigned to ${screening.screening_id}` });
+                          const verifierId = value === 'unassigned' ? '' : value;
+                          updateVerifier(screening.id, verifierId);
+                          const verifierName = verifiers.find(v => v.id === verifierId)?.name || 'Unassigned';
+                          toast({ title: "Verifier Assigned", description: `${verifierName} assigned to ${screening.screening_id}` });
                         }}
                       >
                         <SelectTrigger className="h-8 text-sm">
                           <SelectValue placeholder="Select verifier" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Unassigned</SelectItem>
+                          <SelectItem value="unassigned">Unassigned</SelectItem>
                           {verifiers
                             .filter(v => v.countries.includes(screening.country))
                             .map(v => (
