@@ -10,6 +10,7 @@ export interface Screening {
   additional_fees: number;
   total_fee: number;
   status: 'Open' | 'Closed';
+  verifier?: string;
 }
 
 export interface CountryPrice {
@@ -40,7 +41,8 @@ export const MOCK_SCREENINGS: Screening[] = [
     date_closed: '2024-01-18',
     additional_fees: 0,
     total_fee: 45.00,
-    status: 'Closed'
+    status: 'Closed',
+    verifier: 'Sarah Johnson'
   },
   {
     id: '2',
@@ -53,7 +55,8 @@ export const MOCK_SCREENINGS: Screening[] = [
     date_closed: undefined,
     additional_fees: 0,
     total_fee: 55.00,
-    status: 'Open'
+    status: 'Open',
+    verifier: 'Mike Chen'
   },
   {
     id: '3',
@@ -66,7 +69,8 @@ export const MOCK_SCREENINGS: Screening[] = [
     date_closed: '2024-01-25',
     additional_fees: 15.00,
     total_fee: 80.00,
-    status: 'Closed'
+    status: 'Closed',
+    verifier: 'Emily Davis'
   },
   {
     id: '4',
@@ -92,7 +96,8 @@ export const MOCK_SCREENINGS: Screening[] = [
     date_closed: '2024-02-06',
     additional_fees: 0,
     total_fee: 50.00,
-    status: 'Closed'
+    status: 'Closed',
+    verifier: 'Alex Rodriguez'
   }
 ];
 
