@@ -10,13 +10,13 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
-import { Globe, DollarSign, Save, Edit2 } from "lucide-react";
+import { Globe, DollarSign, Save, Edit2, Trash2 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Products() {
-  const { countries, addCountry, updateCountryPrice } = useApp();
+  const { countries, addCountry, updateCountryPrice, deleteCountry } = useApp();
   const { toast } = useToast();
 
   const [newCountry, setNewCountry] = useState({ country: '', price: '' });
@@ -40,6 +40,13 @@ export default function Products() {
       updateCountryPrice(editingCountry, parseFloat(editPrice));
       setEditingCountry(null);
       toast({ title: "Price Updated", description: `New price for ${editingCountry} saved.` });
+    }
+  };
+
+  const handleDelete = (countryName: string) => {
+    if (window.confirm(`Delete ${countryName}? This cannot be undone.`)) {
+      deleteCountry(countryName);
+      toast({ title: "Product Deleted", description: `${countryName} has been removed.` });
     }
   };
 
@@ -68,12 +75,12 @@ export default function Products() {
                   <TableRow>
                     <TableHead>Country Name</TableHead>
                     <TableHead className="text-right">Standard Price</TableHead>
-                    <TableHead className="w-[100px]"></TableHead>
+                    <TableHead className="w-[120px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {countries.map((c, i) => (
-                    <TableRow key={i}>
+                    <TableRow key={i} className="group hover:bg-muted/50">
                       <TableCell className="font-medium">{c.country}</TableCell>
                       <TableCell className="text-right font-mono text-muted-foreground">
                         {editingCountry === c.country ? (
@@ -87,15 +94,25 @@ export default function Products() {
                           `$${c.price.toFixed(2)}`
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="flex gap-1">
                         {editingCountry === c.country ? (
                           <Button variant="ghost" size="sm" className="text-green-600" onClick={saveEdit}>
                             Save
                           </Button>
                         ) : (
-                          <Button variant="ghost" size="sm" className="text-primary" onClick={() => startEdit(c.country, c.price)}>
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
+                          <>
+                            <Button variant="ghost" size="sm" className="text-primary" onClick={() => startEdit(c.country, c.price)}>
+                              <Edit2 className="w-4 h-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="text-destructive hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity" 
+                              onClick={() => handleDelete(c.country)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </>
                         )}
                       </TableCell>
                     </TableRow>
