@@ -1,7 +1,8 @@
 import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { Activity, CheckCircle, Clock, AlertCircle } from "lucide-react";
+import { Activity, CheckCircle, Clock, AlertCircle, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/lib/store";
 import { format, subMonths } from "date-fns";
@@ -22,6 +23,23 @@ function getBusinessDaysElapsed(dateString: string): number {
   }
   
   return count;
+}
+
+function exportScreenings(screenings: any[], filename: string) {
+  const headers = ["ID,Applicant,Country,Service,Date Submitted,Status,Business Days,Total Fee"];
+  const csvContent = screenings.map(s => 
+    `${s.screening_id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.status},${getBusinessDaysElapsed(s.date_submitted)},${s.total_fee}`
+  ).join("\n");
+  
+  const blob = new Blob([headers + "\n" + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  link.setAttribute("href", url);
+  link.setAttribute("download", filename);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 export default function Dashboard() {
@@ -132,8 +150,19 @@ export default function Dashboard() {
         {/* Aging Status Breakdown */}
         <div className="grid gap-4 md:grid-cols-3">
           <Card className="hover:shadow-md transition-shadow">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm">Under 25 Business Days</CardTitle>
+              <Button 
+                size="sm" 
+                variant="outline"
+                className="h-8 w-8 p-0"
+                onClick={() => {
+                  const filtered = openScreenings.filter(s => getBusinessDaysElapsed(s.date_submitted) < 25);
+                  exportScreenings(filtered, `on-track_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+                }}
+              >
+                <Download className="w-3 h-3" />
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold font-display text-green-600">{under25Days}</div>
@@ -142,8 +171,22 @@ export default function Dashboard() {
           </Card>
 
           <Card className="hover:shadow-md transition-shadow border-t-2 border-t-orange-400">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm">Approaching 30 Days</CardTitle>
+              <Button 
+                size="sm" 
+                variant="outline"
+                className="h-8 w-8 p-0"
+                onClick={() => {
+                  const filtered = openScreenings.filter(s => {
+                    const days = getBusinessDaysElapsed(s.date_submitted);
+                    return days >= 25 && days < 30;
+                  });
+                  exportScreenings(filtered, `approaching-30_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+                }}
+              >
+                <Download className="w-3 h-3" />
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold font-display text-orange-600">{days25to30}</div>
@@ -152,8 +195,19 @@ export default function Dashboard() {
           </Card>
 
           <Card className="hover:shadow-md transition-shadow border-t-2 border-t-red-400">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm">Overdue</CardTitle>
+              <Button 
+                size="sm" 
+                variant="outline"
+                className="h-8 w-8 p-0"
+                onClick={() => {
+                  const filtered = openScreenings.filter(s => getBusinessDaysElapsed(s.date_submitted) >= 30);
+                  exportScreenings(filtered, `overdue_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+                }}
+              >
+                <Download className="w-3 h-3" />
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold font-display text-red-600">{over30Days}</div>
