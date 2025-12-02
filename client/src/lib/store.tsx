@@ -15,6 +15,7 @@ interface AppContextType extends AppState {
   addCountry: (country: CountryPrice) => void;
   updateCountryPrice: (countryName: string, newPrice: number) => void;
   deleteCountry: (countryName: string) => void;
+  reopenScreening: (id: string) => void;
   importScreenings: (data: any[]) => void; // Simplified type for bulk import
   importClosing: (data: any[]) => void;
 }
@@ -96,6 +97,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCountries(prev => prev.filter(c => c.country !== countryName));
   };
 
+  const reopenScreening = (id: string) => {
+    setScreenings(prev => prev.map(s => {
+      if (s.id === id) {
+        return {
+          ...s,
+          status: 'Open',
+          date_closed: undefined,
+          additional_fees: 0,
+          total_fee: s.initial_price
+        };
+      }
+      return s;
+    }));
+  };
+
   const importScreenings = (data: any[]) => {
     // Basic mapping logic simulating the bulk upload
     const newScreenings = data.map(row => ({
@@ -137,7 +153,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider value={{
       screenings, countries, user,
       login, logout, addScreening, updateScreeningStatus,
-      addCountry, updateCountryPrice, deleteCountry, importScreenings, importClosing
+      addCountry, updateCountryPrice, deleteCountry, reopenScreening, importScreenings, importClosing
     }}>
       {children}
     </AppContext.Provider>

@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, Filter, Plus, X, CheckCircle } from "lucide-react";
+import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, subMonths } from "date-fns";
 
 export default function Screenings() {
-  const { screenings, countries, addScreening, updateScreeningStatus } = useApp();
+  const { screenings, countries, addScreening, updateScreeningStatus, reopenScreening } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const { toast } = useToast();
@@ -331,6 +331,19 @@ export default function Screenings() {
                           }}
                         >
                           <CheckCircle className="w-4 h-4 text-emerald-500" />
+                        </Button>
+                      )}
+                      {screening.status === 'Closed' && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="opacity-0 group-hover:opacity-100"
+                          onClick={() => {
+                            reopenScreening(screening.id);
+                            toast({ title: "Screening Reopened", description: `ID: ${screening.screening_id} is now Open` });
+                          }}
+                        >
+                          <RotateCcw className="w-4 h-4 text-blue-500" />
                         </Button>
                       )}
                     </TableCell>
