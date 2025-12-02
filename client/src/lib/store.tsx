@@ -81,7 +81,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setScreenings(prev => [newScreening, ...prev]);
   };
 
-  const updateScreeningStatus = (id: string, status: 'Open' | 'Closed', additionalFees: number = 0) => {
+  const updateScreeningStatus = (id: string, status: 'Open' | 'Closed', additionalFees: number = 0, dateClosed?: string) => {
     setScreenings(prev => prev.map(s => {
       if (s.id === id) {
         return {
@@ -89,7 +89,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           status,
           additional_fees: additionalFees,
           total_fee: s.initial_price + additionalFees,
-          date_closed: status === 'Closed' ? new Date().toISOString().split('T')[0] : undefined
+          date_closed: status === 'Closed' ? (dateClosed || new Date().toISOString().split('T')[0]) : undefined
         };
       }
       return s;

@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign } from "lucide-react";
+import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign, Calendar } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -49,8 +49,10 @@ export default function Screenings() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editFeeOpen, setEditFeeOpen] = useState(false);
+  const [manualCloseOpen, setManualCloseOpen] = useState(false);
   const [editingScreening, setEditingScreening] = useState<any>(null);
   const [editFees, setEditFees] = useState({ initial: 0, additional: 0 });
+  const [closeData, setCloseData] = useState({ fees: 0, date: format(new Date(), 'yyyy-MM-dd') });
   const { toast } = useToast();
 
   // Filter Logic
@@ -393,21 +395,35 @@ export default function Screenings() {
                           <DollarSign className="w-4 h-4 text-amber-500" />
                         </Button>
                         {screening.status === 'Open' && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="opacity-0 group-hover:opacity-100"
-                            onClick={() => {
-                              // Simple quick close for prototype
-                              const fees = prompt("Enter additional fees (if any):", "0");
-                              if (fees !== null) {
-                                updateScreeningStatus(screening.id, 'Closed', parseFloat(fees));
-                                toast({ title: "Screening Closed", description: `ID: ${screening.screening_id}` });
-                              }
-                            }}
-                          >
-                            <CheckCircle className="w-4 h-4 text-emerald-500" />
-                          </Button>
+                          <>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="opacity-0 group-hover:opacity-100"
+                              onClick={() => {
+                                setEditingScreening(screening);
+                                setCloseData({ fees: 0, date: format(new Date(), 'yyyy-MM-dd') });
+                                setManualCloseOpen(true);
+                              }}
+                            >
+                              <Calendar className="w-4 h-4 text-blue-500" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="opacity-0 group-hover:opacity-100"
+                              onClick={() => {
+                                // Quick close for prototype
+                                const fees = prompt("Enter additional fees (if any):", "0");
+                                if (fees !== null) {
+                                  updateScreeningStatus(screening.id, 'Closed', parseFloat(fees));
+                                  toast({ title: "Screening Closed", description: `ID: ${screening.screening_id}` });
+                                }
+                              }}
+                            >
+                              <CheckCircle className="w-4 h-4 text-emerald-500" />
+                            </Button>
+                          </>
                         )}
                         {screening.status === 'Closed' && (
                           <Button 
@@ -430,6 +446,58 @@ export default function Screenings() {
             </Table>
           </CardContent>
         </Card>
+
+        {/* Manual Close Dialog */}
+        <Dialog open={manualCloseOpen} onOpenChange={setManualCloseOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Close Screening - {editingScreening?.screening_id}</DialogTitle>
+            </DialogHeader>
+            {editingScreening && (
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="close-date" className="text-right">Date Closed</Label>
+                  <Input 
+                    id="close-date" 
+                    type="date"
+                    value={closeData.date}
+                    onChange={e => setCloseData({...closeData, date: e.target.value})}
+                    className="col-span-3" 
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="close-fees" className="text-right">Additional Fees</Label>
+                  <Input 
+                    id="close-fees" 
+                    type="number"
+                    step="0.01"
+                    value={closeData.fees}
+                    onChange={e => setCloseData({...closeData, fees: parseFloat(e.target.value) || 0})}
+                    className="col-span-3" 
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4 pt-2 border-t border-border">
+                  <Label className="text-right font-semibold">Total Fee</Label>
+                  <div className="col-span-3">
+                    <div className="text-2xl font-bold font-display">
+                      ${(editingScreening.initial_price + closeData.fees).toFixed(2)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setManualCloseOpen(false)}>Cancel</Button>
+              <Button onClick={() => {
+                if (editingScreening) {
+                  updateScreeningStatus(editingScreening.id, 'Closed', closeData.fees, closeData.date);
+                  toast({ title: "Screening Closed", description: `ID: ${editingScreening.screening_id} - Closed: ${closeData.date}` });
+                  setManualCloseOpen(false);
+                }
+              }}>Close Screening</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Edit Fees Dialog */}
         <Dialog open={editFeeOpen} onOpenChange={setEditFeeOpen}>
