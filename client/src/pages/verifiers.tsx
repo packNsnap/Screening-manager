@@ -151,7 +151,7 @@ export default function Verifiers() {
                       {screenings.length > 0 ? (
                         screenings.map(s => (
                           <div key={s.id} className="text-muted-foreground">
-                            {s.screening_id} ({s.applicant_name})
+                            {s.id} ({s.applicant_name})
                           </div>
                         ))
                       ) : (

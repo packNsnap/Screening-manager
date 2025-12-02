@@ -1,6 +1,5 @@
 export interface Screening {
   id: string;
-  screening_id: string;
   country: string;
   service: string;
   applicant_name: string;
@@ -37,8 +36,7 @@ export const MOCK_COUNTRIES: CountryPrice[] = [
 
 export const MOCK_SCREENINGS: Screening[] = [
   {
-    id: '1',
-    screening_id: 'SCR-2024-001',
+    id: '3922857',
     country: 'United States',
     service: 'Standard Background',
     applicant_name: 'John Doe',
@@ -51,8 +49,7 @@ export const MOCK_SCREENINGS: Screening[] = [
     verifier: 'Sarah Johnson'
   },
   {
-    id: '2',
-    screening_id: 'SCR-2024-002',
+    id: '2234567',
     country: 'United Kingdom',
     service: 'Criminal Record',
     applicant_name: 'Jane Smith',
@@ -65,8 +62,7 @@ export const MOCK_SCREENINGS: Screening[] = [
     verifier: 'Mike Chen'
   },
   {
-    id: '3',
-    screening_id: 'SCR-2024-003',
+    id: '1567890',
     country: 'Germany',
     service: 'Education Verify',
     applicant_name: 'Hans Gruber',
@@ -79,8 +75,7 @@ export const MOCK_SCREENINGS: Screening[] = [
     verifier: 'Emily Davis'
   },
   {
-    id: '4',
-    screening_id: 'SCR-2024-004',
+    id: '4556789',
     country: 'Singapore',
     service: 'Full Screen',
     applicant_name: 'Li Wei',
@@ -92,8 +87,7 @@ export const MOCK_SCREENINGS: Screening[] = [
     status: 'Open'
   },
   {
-    id: '5',
-    screening_id: 'SCR-2024-005',
+    id: '5667890',
     country: 'Canada',
     service: 'Credit Check',
     applicant_name: 'Robert Paulson',

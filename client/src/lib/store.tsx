@@ -203,10 +203,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const bulkAssignVerifier = (screeningIds: string[], verifierId: string): number => {
-    // Count matches before updating - support both screening_id and internal id
+    // Count matches before updating
     let assignedCount = 0;
     const updated = screenings.map(s => {
-      if (screeningIds.includes(s.screening_id) || screeningIds.includes(s.id)) {
+      if (screeningIds.includes(s.id)) {
         assignedCount++;
         return {
           ...s,

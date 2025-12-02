@@ -58,13 +58,13 @@ export default function Screenings() {
   // Filter Logic
   const filteredScreenings = screenings.filter(s => 
     s.applicant_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.screening_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.country.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // New Screening Form State
   const [newScreening, setNewScreening] = useState({
-    screening_id: '',
+    id: '',
     applicant_name: '',
     country: '',
     service: '',
@@ -79,7 +79,7 @@ export default function Screenings() {
   });
 
   const handleAddScreening = () => {
-    if (!newScreening.screening_id || !newScreening.applicant_name || !newScreening.country) {
+    if (!newScreening.id || !newScreening.applicant_name || !newScreening.country) {
       toast({ title: "Missing fields", description: "Please fill in all required fields", variant: "destructive" });
       return;
     }
@@ -94,19 +94,19 @@ export default function Screenings() {
     
     setIsAddOpen(false);
     setNewScreening({
-      screening_id: '',
+      id: '',
       applicant_name: '',
       country: '',
       service: '',
       date_submitted: format(new Date(), 'yyyy-MM-dd'),
     });
-    toast({ title: "Screening Added", description: `ID: ${newScreening.screening_id}` });
+    toast({ title: "Screening Added", description: `ID: ${newScreening.id}` });
   };
 
   const handleExport = () => {
     const headers = ["ID,Applicant,Country,Service,Date Submitted,Status,Total Fee"];
     const csvContent = filteredScreenings.map(s => 
-      `${s.screening_id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.status},${s.total_fee}`
+      `${s.id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.status},${s.total_fee}`
     ).join("\n");
     
     const blob = new Blob([headers + "\n" + csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -138,7 +138,7 @@ export default function Screenings() {
 
     const headers = ["ID,Applicant,Country,Service,Date Submitted,Date Closed,Initial Price,Additional Fees,Total Fee"];
     const csvContent = closedInRange.map(s => 
-      `${s.screening_id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.date_closed},${s.initial_price},${s.additional_fees},${s.total_fee}`
+      `${s.id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.date_closed},${s.initial_price},${s.additional_fees},${s.total_fee}`
     ).join("\n");
     
     const blob = new Blob([headers + "\n" + csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -223,10 +223,10 @@ export default function Screenings() {
                     <Label htmlFor="sid" className="text-right">ID</Label>
                     <Input 
                       id="sid" 
-                      value={newScreening.screening_id}
-                      onChange={e => setNewScreening({...newScreening, screening_id: e.target.value})}
+                      value={newScreening.id}
+                      onChange={e => setNewScreening({...newScreening, id: e.target.value})}
                       className="col-span-3" 
-                      placeholder="SCR-2024-XXX"
+                      placeholder="e.g. 3922857"
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
@@ -324,7 +324,7 @@ export default function Screenings() {
                 {filteredScreenings.map((screening) => (
                   <TableRow key={screening.id} className="hover:bg-muted/50 transition-colors group">
                     <TableCell className="font-medium font-mono text-xs text-muted-foreground">
-                      {screening.screening_id}
+                      {screening.id}
                     </TableCell>
                     <TableCell className="font-medium">
                       {screening.applicant_name}
@@ -360,7 +360,7 @@ export default function Screenings() {
                           const verifierId = value === 'unassigned' ? '' : value;
                           updateVerifier(screening.id, verifierId);
                           const verifierName = verifiers.find(v => v.id === verifierId)?.name || 'Unassigned';
-                          toast({ title: "Verifier Assigned", description: `${verifierName} assigned to ${screening.screening_id}` });
+                          toast({ title: "Verifier Assigned", description: `${verifierName} assigned to ${screening.id}` });
                         }}
                       >
                         <SelectTrigger className="h-8 text-sm">
@@ -417,7 +417,7 @@ export default function Screenings() {
                                 const fees = prompt("Enter additional fees (if any):", "0");
                                 if (fees !== null) {
                                   updateScreeningStatus(screening.id, 'Closed', parseFloat(fees));
-                                  toast({ title: "Screening Closed", description: `ID: ${screening.screening_id}` });
+                                  toast({ title: "Screening Closed", description: `ID: ${screening.id}` });
                                 }
                               }}
                             >
@@ -432,7 +432,7 @@ export default function Screenings() {
                             className="opacity-0 group-hover:opacity-100"
                             onClick={() => {
                               reopenScreening(screening.id);
-                              toast({ title: "Screening Reopened", description: `ID: ${screening.screening_id} is now Open` });
+                              toast({ title: "Screening Reopened", description: `ID: ${screening.id} is now Open` });
                             }}
                           >
                             <RotateCcw className="w-4 h-4 text-blue-500" />
@@ -451,7 +451,7 @@ export default function Screenings() {
         <Dialog open={manualCloseOpen} onOpenChange={setManualCloseOpen}>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Close Screening - {editingScreening?.screening_id}</DialogTitle>
+              <DialogTitle>Close Screening - {editingScreening?.id}</DialogTitle>
             </DialogHeader>
             {editingScreening && (
               <div className="grid gap-4 py-4">
