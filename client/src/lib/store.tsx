@@ -148,17 +148,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const importScreenings = (data: any[]) => {
-    // Basic mapping logic simulating the bulk upload
-    const newScreenings = data.map(row => ({
+    // Filter out empty rows (Papa.parse sometimes includes blank rows)
+    const validRows = data.filter(row => 
+      row['Screening ID'] && row['Country'] && row['Service'] && row['Applicant Name']
+    );
+    
+    // Map valid rows to screening objects
+    const newScreenings = validRows.map(row => ({
       id: Math.random().toString(36).substr(2, 9),
-      screening_id: row['Screening ID'] || `SCR-${Math.floor(Math.random()*10000)}`,
-      country: row['Country'],
-      service: row['Service'],
-      applicant_name: row['Applicant Name'],
+      screening_id: String(row['Screening ID']).trim(),
+      country: String(row['Country']).trim(),
+      service: String(row['Service']).trim(),
+      applicant_name: String(row['Applicant Name']).trim(),
       date_submitted: row['Date Submitted'] || new Date().toISOString().split('T')[0],
-      initial_price: countries.find(c => c.country === row['Country'])?.price || 0,
+      initial_price: countries.find(c => c.country === String(row['Country']).trim())?.price || 0,
       additional_fees: 0,
-      total_fee: countries.find(c => c.country === row['Country'])?.price || 0,
+      total_fee: countries.find(c => c.country === String(row['Country']).trim())?.price || 0,
       status: 'Open' as const
     }));
     setScreenings(prev => [...newScreenings, ...prev]);

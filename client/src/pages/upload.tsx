@@ -34,14 +34,19 @@ export default function BulkUpload() {
 
     Papa.parse(file, {
       header: true,
+      skipEmptyLines: true,
       complete: (results) => {
         setTimeout(() => { // Simulate network delay
           if (type === 'initial') {
-            importScreenings(results.data);
-            toast({ title: "Import Successful", description: `Imported ${results.data.length} new records.` });
+            // Filter out empty rows
+            const validRows = results.data.filter(row => row['Screening ID'] && row['Country'] && row['Service'] && row['Applicant Name']);
+            importScreenings(validRows);
+            toast({ title: "Import Successful", description: `Imported ${validRows.length} new records.` });
           } else {
-            importClosing(results.data);
-            toast({ title: "Update Successful", description: `Processed updates for ${results.data.length} records.` });
+            // Filter out empty rows
+            const validRows = results.data.filter(row => row['Screening ID'] && row['Date Closed']);
+            importClosing(validRows);
+            toast({ title: "Update Successful", description: `Processed updates for ${validRows.length} records.` });
           }
           setIsUploading(false);
         }, 1000);
