@@ -38,13 +38,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         "fixed lg:static inset-y-0 left-0 z-50 w-64 bg-card border-r border-border flex flex-col transition-transform duration-200 lg:translate-x-0 shadow-xl lg:shadow-none",
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       )}>
-        <div className="h-16 flex items-center px-6 border-b border-border">
-          <div className="flex items-center gap-2 text-primary font-bold text-xl tracking-tight font-display">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-primary-foreground">
-              P
-            </div>
-            Plexus
-          </div>
+        <div className="h-16 flex items-center px-4 border-b border-border gap-2">
+          <img src="/plexus-logo.png" alt="Plexus Global" className="h-8" />
           <Button variant="ghost" size="icon" className="ml-auto lg:hidden" onClick={() => setSidebarOpen(false)}>
             <X className="w-5 h-5" />
           </Button>
