@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, subMonths } from "date-fns";
 
 export default function Screenings() {
   const { screenings, countries, addScreening, updateScreeningStatus } = useApp();
@@ -40,6 +40,13 @@ export default function Screenings() {
     country: '',
     service: '',
     date_submitted: format(new Date(), 'yyyy-MM-dd'),
+  });
+
+  // Export Closed State
+  const [isExportOpen, setIsExportOpen] = useState(false);
+  const [dateRange, setDateRange] = useState({
+    start: format(subMonths(new Date(), 1), 'yyyy-MM-dd'),
+    end: format(new Date(), 'yyyy-MM-dd')
   });
 
   const handleAddScreening = () => {
@@ -84,6 +91,40 @@ export default function Screenings() {
     document.body.removeChild(link);
   };
 
+  const handleExportClosed = () => {
+    const start = new Date(dateRange.start);
+    const end = new Date(dateRange.end);
+    
+    // Filter for closed screenings within range
+    const closedInRange = screenings.filter(s => {
+      if (s.status !== 'Closed' || !s.date_closed) return false;
+      const closedDate = new Date(s.date_closed);
+      return closedDate >= start && closedDate <= end;
+    });
+
+    if (closedInRange.length === 0) {
+      toast({ title: "No records found", description: "No closed screenings found in this date range.", variant: "destructive" });
+      return;
+    }
+
+    const headers = ["ID,Applicant,Country,Service,Date Submitted,Date Closed,Initial Price,Additional Fees,Total Fee"];
+    const csvContent = closedInRange.map(s => 
+      `${s.screening_id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.date_closed},${s.initial_price},${s.additional_fees},${s.total_fee}`
+    ).join("\n");
+    
+    const blob = new Blob([headers + "\n" + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `closed_screenings_${dateRange.start}_to_${dateRange.end}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setIsExportOpen(false);
+    toast({ title: "Export Complete", description: `Exported ${closedInRange.length} records.` });
+  };
+
   return (
     <Layout>
       <div className="space-y-8">
@@ -93,9 +134,48 @@ export default function Screenings() {
             <p className="text-muted-foreground mt-2">Manage and track all screening requests.</p>
           </div>
           <div className="flex gap-2">
+            <Dialog open={isExportOpen} onOpenChange={setIsExportOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <Download className="w-4 h-4" />
+                  Export Closed
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Export Closed Screenings</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="start" className="text-right">Start Date</Label>
+                    <Input 
+                      id="start" 
+                      type="date"
+                      value={dateRange.start}
+                      onChange={e => setDateRange({...dateRange, start: e.target.value})}
+                      className="col-span-3" 
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="end" className="text-right">End Date</Label>
+                    <Input 
+                      id="end" 
+                      type="date"
+                      value={dateRange.end}
+                      onChange={e => setDateRange({...dateRange, end: e.target.value})}
+                      className="col-span-3" 
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button type="submit" onClick={handleExportClosed}>Download CSV</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            
             <Button variant="outline" className="gap-2" onClick={handleExport}>
               <Download className="w-4 h-4" />
-              Export CSV
+              Export All
             </Button>
             
             <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
