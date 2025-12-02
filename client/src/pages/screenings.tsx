@@ -20,6 +20,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { format, subMonths } from "date-fns";
 
+// Calculate business days elapsed (excludes weekends)
+function getBusinessDaysElapsed(dateString: string): number {
+  const start = new Date(dateString);
+  const today = new Date();
+  let count = 0;
+  const current = new Date(start);
+  
+  while (current < today) {
+    const dayOfWeek = current.getDay();
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Not Sunday or Saturday
+      count++;
+    }
+    current.setDate(current.getDate() + 1);
+  }
+  
+  return count;
+}
+
+function getAgeStatus(days: number) {
+  if (days >= 30) return { label: 'Overdue', color: 'bg-red-100 text-red-800 border-red-200' };
+  if (days >= 25) return { label: 'Approaching', color: 'bg-orange-100 text-orange-800 border-orange-200' };
+  return { label: 'On Track', color: 'bg-green-100 text-green-800 border-green-200' };
+}
+
 export default function Screenings() {
   const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
@@ -278,6 +302,7 @@ export default function Screenings() {
                   <TableHead>Service</TableHead>
                   <TableHead>Submitted</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="w-[120px]">Age</TableHead>
                   <TableHead className="w-[150px]">Verifier</TableHead>
                   <TableHead className="text-right">Total Fee</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
@@ -312,6 +337,16 @@ export default function Screenings() {
                         }>
                         {screening.status}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {screening.status === 'Open' && (
+                        <Badge className={getAgeStatus(getBusinessDaysElapsed(screening.date_submitted)).color}>
+                          {getBusinessDaysElapsed(screening.date_submitted)} days
+                        </Badge>
+                      )}
+                      {screening.status === 'Closed' && (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Select 

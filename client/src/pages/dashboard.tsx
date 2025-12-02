@@ -1,10 +1,28 @@
 import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { Activity, CheckCircle, Clock } from "lucide-react";
+import { Activity, CheckCircle, Clock, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/lib/store";
 import { format, subMonths } from "date-fns";
+
+// Calculate business days elapsed (excludes weekends)
+function getBusinessDaysElapsed(dateString: string): number {
+  const start = new Date(dateString);
+  const today = new Date();
+  let count = 0;
+  const current = new Date(start);
+  
+  while (current < today) {
+    const dayOfWeek = current.getDay();
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Not Sunday or Saturday
+      count++;
+    }
+    current.setDate(current.getDate() + 1);
+  }
+  
+  return count;
+}
 
 export default function Dashboard() {
   const { screenings } = useApp();
@@ -16,6 +34,15 @@ export default function Dashboard() {
   const closedRevenue = screenings
     .filter(s => s.status === 'Closed')
     .reduce((acc, curr) => acc + curr.total_fee, 0);
+
+  // Calculate age categories for open screenings
+  const openScreenings = screenings.filter(s => s.status === 'Open');
+  const under25Days = openScreenings.filter(s => getBusinessDaysElapsed(s.date_submitted) < 25).length;
+  const days25to30 = openScreenings.filter(s => {
+    const days = getBusinessDaysElapsed(s.date_submitted);
+    return days >= 25 && days < 30;
+  }).length;
+  const over30Days = openScreenings.filter(s => getBusinessDaysElapsed(s.date_submitted) >= 30).length;
   
   // Calculate monthly revenue for the last 6 months
   const chartData = Array.from({ length: 6 }).map((_, i) => {
@@ -42,7 +69,7 @@ export default function Dashboard() {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
           <Card className="hover:shadow-md transition-shadow border-l-4 border-l-blue-500">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Total Screenings</CardTitle>
@@ -79,6 +106,58 @@ export default function Dashboard() {
               <p className="text-xs text-muted-foreground">
                 Realized revenue
               </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow border-l-4 border-l-red-500">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Aging Alerts</CardTitle>
+              <AlertCircle className="h-4 w-4 text-red-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-1">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted-foreground">25-30 days:</span>
+                  <span className="font-semibold text-orange-600">{days25to30}</span>
+                </div>
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted-foreground">Over 30 days:</span>
+                  <span className="font-semibold text-red-600">{over30Days}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Aging Status Breakdown */}
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader>
+              <CardTitle className="text-sm">Under 25 Business Days</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-green-600">{under25Days}</div>
+              <p className="text-xs text-muted-foreground mt-1">On track</p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow border-t-2 border-t-orange-400">
+            <CardHeader>
+              <CardTitle className="text-sm">Approaching 30 Days</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-orange-600">{days25to30}</div>
+              <p className="text-xs text-muted-foreground mt-1">25-30 business days</p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow border-t-2 border-t-red-400">
+            <CardHeader>
+              <CardTitle className="text-sm">Overdue</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-display text-red-600">{over30Days}</div>
+              <p className="text-xs text-muted-foreground mt-1">Over 30 business days</p>
             </CardContent>
           </Card>
         </div>
