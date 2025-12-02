@@ -37,13 +37,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Persist to localStorage for "session" feeling during prototype
   useEffect(() => {
-    const storedScreenings = localStorage.getItem('plexus_screenings');
-    const storedCountries = localStorage.getItem('plexus_countries');
-    const storedVerifiers = localStorage.getItem('plexus_verifiers');
+    // Clear old data to start fresh with new numeric ID format
+    localStorage.removeItem('plexus_screenings');
+    localStorage.removeItem('plexus_countries');
+    localStorage.removeItem('plexus_verifiers');
     const storedUser = localStorage.getItem('plexus_user');
-    if (storedScreenings) setScreenings(JSON.parse(storedScreenings));
-    if (storedCountries) setCountries(JSON.parse(storedCountries));
-    if (storedVerifiers) setVerifiers(JSON.parse(storedVerifiers));
     if (storedUser) setUser(storedUser);
   }, []);
 
