@@ -9,13 +9,21 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
   const [_, setLocation] = useLocation();
-  const { login } = useApp();
+  const { login, user } = useApp();
   const { toast } = useToast();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
+  // Redirect if already logged in
+  if (user) {
+    setLocation("/dashboard");
+    return null;
+  }
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    console.log("Attempting login with:", username); // Debug log
+    
     if (username === "plexususer" && password === "admin321!") {
       login(username);
       setLocation("/dashboard");

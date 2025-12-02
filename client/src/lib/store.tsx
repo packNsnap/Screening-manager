@@ -29,8 +29,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const storedScreenings = localStorage.getItem('plexus_screenings');
     const storedCountries = localStorage.getItem('plexus_countries');
+    const storedUser = localStorage.getItem('plexus_user');
     if (storedScreenings) setScreenings(JSON.parse(storedScreenings));
     if (storedCountries) setCountries(JSON.parse(storedCountries));
+    if (storedUser) setUser(storedUser);
   }, []);
 
   useEffect(() => {
@@ -40,6 +42,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     localStorage.setItem('plexus_countries', JSON.stringify(countries));
   }, [countries]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem('plexus_user', user);
+    } else {
+      localStorage.removeItem('plexus_user');
+    }
+  }, [user]);
 
   const login = (username: string) => setUser(username);
   const logout = () => setUser(null);
