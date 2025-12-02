@@ -145,8 +145,19 @@ export default function Verifiers() {
                       className="w-full h-32 p-3 border border-border rounded-md font-mono text-sm bg-background text-foreground"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Use the Screening ID column from the Screenings tab (e.g., SCR-2024-001), or go to Screenings tab to copy the exact IDs
+                      Use these available Screening IDs:
                     </p>
+                    <div className="bg-muted/50 p-2 rounded text-xs font-mono space-y-1">
+                      {screenings.length > 0 ? (
+                        screenings.map(s => (
+                          <div key={s.id} className="text-muted-foreground">
+                            {s.screening_id} ({s.applicant_name})
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-muted-foreground">No screenings available</div>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <DialogFooter>
