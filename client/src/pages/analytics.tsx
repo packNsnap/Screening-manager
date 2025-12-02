@@ -94,45 +94,106 @@ export default function Analytics() {
     chartData.reduce((sum, item) => sum + item.avgCalendar, 0) / chartData.length
   );
 
-  const handleExportPDF = async () => {
-    if (!analyticsRef.current) return;
-
+  const handleExportPDF = () => {
     try {
-      const canvas = await html2canvas(analyticsRef.current, {
-        backgroundColor: '#ffffff',
-        scale: 2,
-        logging: false,
-        useCORS: true
-      });
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      });
-
-      const imgWidth = 190;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let yPosition = 10;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const margin = 15;
+      let yPos = 15;
 
       // Title
-      pdf.setFontSize(18);
-      pdf.text('ETA Analytics Report', 10, yPosition);
-      yPosition += 15;
+      pdf.setFontSize(20);
+      pdf.setFont(undefined, 'bold');
+      pdf.text('ETA Analytics Report', margin, yPos);
+      yPos += 12;
 
       // Date
       pdf.setFontSize(10);
-      pdf.setTextColor(128);
-      pdf.text(`Generated: ${new Date().toLocaleDateString()}`, 10, yPosition);
-      yPosition += 10;
+      pdf.setFont(undefined, 'normal');
+      pdf.setTextColor(100);
+      const dateStr = `Generated: ${new Date().toLocaleDateString()}`;
+      pdf.text(dateStr, margin, yPos);
+      yPos += 10;
 
-      // Add the captured content
-      pdf.addImage(imgData, 'PNG', 10, yPosition, imgWidth, Math.min(imgHeight, 250));
+      // Summary Metrics
+      pdf.setFontSize(12);
+      pdf.setFont(undefined, 'bold');
+      pdf.setTextColor(0);
+      pdf.text('Summary Metrics', margin, yPos);
+      yPos += 8;
+
+      pdf.setFontSize(10);
+      pdf.setFont(undefined, 'normal');
+      const line1 = `Overall Average Turnaround: ${avgOverall} calendar days`;
+      pdf.text(line1, margin, yPos);
+      yPos += 6;
+      
+      const fastestName = fastestCountry?.country || 'N/A';
+      const fastestDays = fastestCountry?.avgCalendar || 0;
+      const line2 = `Fastest Country: ${fastestName} (${fastestDays} days)`;
+      pdf.text(line2, margin, yPos);
+      yPos += 6;
+      
+      const slowestName = slowestCountry?.country || 'N/A';
+      const slowestDays = slowestCountry?.avgCalendar || 0;
+      const line3 = `Slowest Country: ${slowestName} (${slowestDays} days)`;
+      pdf.text(line3, margin, yPos);
+      yPos += 6;
+      
+      const line4 = `Total Screenings Analyzed: ${closedScreenings.length}`;
+      pdf.text(line4, margin, yPos);
+      yPos += 12;
+
+      // Country Details
+      pdf.setFontSize(12);
+      pdf.setFont(undefined, 'bold');
+      pdf.text('Country Performance', margin, yPos);
+      yPos += 8;
+
+      pdf.setFontSize(9);
+      pdf.setFont(undefined, 'normal');
+
+      // Table headers
+      const headers = ['Country', 'Completed', 'Avg Cal', 'Avg Bus', 'Min-Max'];
+      const startX = margin;
+      const colWidths = [40, 25, 25, 25, 35];
+
+      pdf.setFont(undefined, 'bold');
+      pdf.setFillColor(240, 240, 240);
+      let xPos = startX;
+      for (let i = 0; i < headers.length; i++) {
+        pdf.rect(xPos, yPos - 5, colWidths[i], 6, 'F');
+        pdf.text(headers[i], xPos + 2, yPos);
+        xPos += colWidths[i];
+      }
+      yPos += 7;
+
+      // Table data
+      pdf.setFont(undefined, 'normal');
+      chartData.forEach((country) => {
+        if (yPos > 270) {
+          pdf.addPage();
+          yPos = 15;
+        }
+        xPos = startX;
+        const row = [
+          country.country,
+          country.completed.toString(),
+          country.avgCalendar.toString(),
+          country.avgBusiness.toString(),
+          `${country.minDays}-${country.maxDays}`
+        ];
+        
+        row.forEach((cell, i) => {
+          pdf.text(cell, xPos + 2, yPos);
+          xPos += colWidths[i];
+        });
+        yPos += 6;
+      });
 
       pdf.save(`ETA_Analytics_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (error) {
       console.error('Error generating PDF:', error);
+      alert('Error generating PDF. Please try again.');
     }
   };
 
