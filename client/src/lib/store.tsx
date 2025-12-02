@@ -24,6 +24,7 @@ interface AppContextType extends AppState {
   importScreenings: (data: any[]) => void; // Simplified type for bulk import
   importClosing: (data: any[]) => void;
   updateScreeningFees: (id: string, initialPrice: number, additionalFees: number) => void;
+  bulkAssignVerifier: (screeningIds: string[], verifierId: string) => number;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -201,11 +202,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const bulkAssignVerifier = (screeningIds: string[], verifierId: string): number => {
+    let assignedCount = 0;
+    setScreenings(prev => prev.map(s => {
+      if (screeningIds.includes(s.screening_id)) {
+        assignedCount++;
+        return {
+          ...s,
+          verifier: verifierId
+        };
+      }
+      return s;
+    }));
+    return assignedCount;
+  };
+
   return (
     <AppContext.Provider value={{
       screenings, countries, verifiers, user,
       login, logout, addScreening, updateScreeningStatus,
-      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing, updateScreeningFees
+      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing, updateScreeningFees, bulkAssignVerifier
     }}>
       {children}
     </AppContext.Provider>

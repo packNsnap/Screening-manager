@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Edit2, Save, X } from "lucide-react";
+import { Plus, Trash2, Edit2, Save, X, Zap } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -20,12 +20,15 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Verifiers() {
-  const { verifiers, countries, addVerifier, updateVerifierInfo, deleteVerifier } = useApp();
+  const { verifiers, countries, screenings, addVerifier, updateVerifierInfo, deleteVerifier, bulkAssignVerifier: doBulkAssign } = useApp();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newVerifier, setNewVerifier] = useState({ name: '', countries: [] as string[] });
   const [editingVerifier, setEditingVerifier] = useState<any>(null);
+  const [selectedVerifier, setSelectedVerifier] = useState<string>('');
+  const [bulkAssignIds, setBulkAssignIds] = useState<string>('');
 
   const handleAddVerifier = () => {
     if (!newVerifier.name || newVerifier.countries.length === 0) {
@@ -55,6 +58,35 @@ export default function Verifiers() {
     toast({ title: "Verifier Updated", description: `${editingVerifier.name} has been updated.` });
   };
 
+  const handleBulkAssign = () => {
+    if (!selectedVerifier) {
+      toast({ title: "Select verifier", description: "Please select a verifier", variant: "destructive" });
+      return;
+    }
+
+    if (!bulkAssignIds.trim()) {
+      toast({ title: "Enter IDs", description: "Paste screening IDs (one per line or comma-separated)", variant: "destructive" });
+      return;
+    }
+
+    // Parse IDs - support both comma-separated and line-separated
+    const ids = bulkAssignIds
+      .split(/[,\n]/)
+      .map(id => id.trim())
+      .filter(id => id.length > 0);
+
+    const assigned = doBulkAssign(ids, selectedVerifier);
+    
+    toast({ 
+      title: "Screenings Assigned", 
+      description: `Successfully assigned ${assigned} screening(s)` 
+    });
+
+    setIsBulkAssignOpen(false);
+    setBulkAssignIds('');
+    setSelectedVerifier('');
+  };
+
   return (
     <Layout>
       <div className="space-y-8">
@@ -63,7 +95,56 @@ export default function Verifiers() {
             <h1 className="text-3xl font-display font-bold text-foreground">Verifiers</h1>
             <p className="text-muted-foreground mt-2">Manage verification team and their assigned countries.</p>
           </div>
-          <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <div className="flex gap-2">
+            <Dialog open={isBulkAssignOpen} onOpenChange={setIsBulkAssignOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="gap-2">
+                  <Zap className="w-4 h-4" />
+                  Bulk Assign
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                  <DialogTitle>Bulk Assign Screenings to Verifier</DialogTitle>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="verifier-select" className="text-right">Verifier</Label>
+                    <Select 
+                      onValueChange={setSelectedVerifier}
+                      value={selectedVerifier}
+                    >
+                      <SelectTrigger className="col-span-3">
+                        <SelectValue placeholder="Select verifier" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {verifiers.map(v => (
+                          <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="screening-ids">Screening IDs</Label>
+                    <textarea 
+                      id="screening-ids"
+                      value={bulkAssignIds}
+                      onChange={e => setBulkAssignIds(e.target.value)}
+                      placeholder="Paste screening IDs here (one per line or comma-separated)&#10;Example: SCR-2024-001, SCR-2024-002, SCR-2024-003"
+                      className="w-full h-32 p-3 border border-border rounded-md font-mono text-sm bg-background text-foreground"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Supports comma-separated or line-separated IDs
+                    </p>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsBulkAssignOpen(false)}>Cancel</Button>
+                  <Button onClick={handleBulkAssign}>Assign Screenings</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
               <Button className="gap-2">
                 <Plus className="w-4 h-4" />
@@ -113,7 +194,8 @@ export default function Verifiers() {
                 <Button type="submit" onClick={handleAddVerifier}>Save Verifier</Button>
               </DialogFooter>
             </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </div>
 
         <Card>
