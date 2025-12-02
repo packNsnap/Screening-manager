@@ -115,9 +115,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return {
           ...s,
           status: 'Open',
-          date_closed: undefined,
-          additional_fees: 0,
-          total_fee: s.initial_price
+          date_closed: undefined
         };
       }
       return s;
