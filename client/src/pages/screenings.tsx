@@ -430,7 +430,6 @@ export default function Screenings() {
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="opacity-0 group-hover:opacity-100"
                           onClick={() => {
                             setEditingScreening(screening);
                             setEditFees({ initial: screening.initial_price, additional: screening.additional_fees || 0 });
@@ -444,7 +443,6 @@ export default function Screenings() {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="opacity-0 group-hover:opacity-100"
                               onClick={() => {
                                 setEditingScreening(screening);
                                 setCloseData({ fees: 0, date: format(new Date(), 'yyyy-MM-dd') });
@@ -456,7 +454,6 @@ export default function Screenings() {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="opacity-0 group-hover:opacity-100"
                               onClick={() => {
                                 // Quick close for prototype
                                 const fees = prompt("Enter additional fees (if any):", "0");
@@ -474,7 +471,6 @@ export default function Screenings() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="opacity-0 group-hover:opacity-100"
                             onClick={() => {
                               reopenScreening(screening.id);
                               toast({ title: "Screening Reopened", description: `ID: ${screening.id} is now Open` });
@@ -487,7 +483,6 @@ export default function Screenings() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="opacity-0 group-hover:opacity-100"
                             onClick={async () => {
                               if (window.confirm(`Cancel screening ${screening.screening_id}? This will zero out all fees.`)) {
                                 try {
@@ -505,7 +500,6 @@ export default function Screenings() {
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="opacity-0 group-hover:opacity-100"
                           onClick={async () => {
                             if (window.confirm(`Delete screening ${screening.screening_id}? This cannot be undone.`)) {
                               try {
