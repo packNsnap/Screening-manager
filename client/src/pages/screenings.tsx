@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign, Calendar } from "lucide-react";
+import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign, Calendar, Badge as BadgeIcon } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -54,6 +54,20 @@ export default function Screenings() {
   const [editFees, setEditFees] = useState({ initial: 0, additional: 0 });
   const [closeData, setCloseData] = useState({ fees: 0, date: format(new Date(), 'yyyy-MM-dd') });
   const { toast } = useToast();
+
+  const updateVerificationStatus = async (screeningId: number, status: string | null) => {
+    try {
+      const response = await fetch(`/api/screenings/${screeningId}/verification`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verification_status: status })
+      });
+      if (!response.ok) throw new Error();
+      toast({ title: "Updated", description: "Verification status updated" });
+    } catch {
+      toast({ title: "Error", description: "Failed to update status", variant: "destructive" });
+    }
+  };
 
   // Filter Logic
   const filteredScreenings = screenings.filter(s => 
@@ -309,6 +323,7 @@ export default function Screenings() {
                   <TableHead>Status</TableHead>
                   <TableHead className="w-[120px]">Age</TableHead>
                   <TableHead className="w-[150px]">Verifier</TableHead>
+                  <TableHead className="w-[120px]">Verification</TableHead>
                   <TableHead className="text-right">Total Fee</TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
@@ -376,6 +391,25 @@ export default function Screenings() {
                           }
                         </SelectContent>
                       </Select>
+                    </TableCell>
+                    <TableCell>
+                      {screening.status === 'Closed' ? (
+                        <Select 
+                          value={screening.verification_status || ''} 
+                          onValueChange={(value) => updateVerificationStatus(screening.id, value || null)}
+                        >
+                          <SelectTrigger className="h-8 text-sm w-[100px]">
+                            <SelectValue placeholder="—" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">None</SelectItem>
+                            <SelectItem value="Verified">Verified</SelectItem>
+                            <SelectItem value="UTV">UTV</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       ${screening.total_fee.toFixed(2)}

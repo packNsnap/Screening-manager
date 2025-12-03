@@ -22,6 +22,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUserPassword(id: number, newPassword: string): Promise<User | undefined>;
   deleteUser(id: number): Promise<boolean>;
+  updateVerificationStatus(id: number, status: string | null): Promise<Screening | undefined>;
   getAllScreenings(): Promise<Screening[]>;
   getScreening(id: number): Promise<Screening | undefined>;
   getScreeningByScreeningId(screeningId: string): Promise<Screening | undefined>;
@@ -73,6 +74,14 @@ export class DatabaseStorage implements IStorage {
   async deleteUser(id: number): Promise<boolean> {
     const result = await db.delete(users).where(eq(users.id, id));
     return result.rowCount !== null && result.rowCount > 0;
+  }
+
+  async updateVerificationStatus(id: number, status: string | null): Promise<Screening | undefined> {
+    const [updated] = await db.update(screenings)
+      .set({ verification_status: status })
+      .where(eq(screenings.id, id))
+      .returning();
+    return updated;
   }
 
   async getAllScreenings(): Promise<Screening[]> {

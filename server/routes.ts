@@ -83,6 +83,22 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/screenings/:id/verification", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { verification_status } = req.body;
+      
+      const screening = await storage.updateVerificationStatus(id, verification_status || null);
+      if (!screening) {
+        return res.status(404).json({ error: "Screening not found" });
+      }
+      res.json(screening);
+    } catch (error) {
+      console.error("Error updating verification status:", error);
+      res.status(500).json({ error: "Failed to update verification status" });
+    }
+  });
+
   app.delete("/api/users/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);

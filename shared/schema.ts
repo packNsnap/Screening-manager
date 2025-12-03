@@ -22,6 +22,7 @@ export const screenings = pgTable("screenings", {
   total_fee: decimal("total_fee", { precision: 10, scale: 2 }).notNull().default("0"),
   status: text("status").notNull().default("Open"),
   verifier: text("verifier"),
+  verification_status: text("verification_status"),
   created_at: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -45,6 +46,7 @@ export const insertScreeningSchema = createInsertSchema(screenings).omit({
   id: true,
   created_at: true,
   total_fee: true,
+  verification_status: true,
 });
 
 export const insertCountrySchema = createInsertSchema(countries).omit({
