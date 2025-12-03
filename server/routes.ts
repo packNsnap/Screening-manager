@@ -15,17 +15,24 @@ export async function registerRoutes(
     try {
       const { username, password } = req.body;
       
+      console.log("Login attempt:", { username, passwordLength: password?.length });
+      
       if (!username || !password) {
         return res.status(400).json({ error: "Username and password required" });
       }
       
-      const user = await storage.getUserByUsername(username);
+      const user = await storage.getUserByUsername(username.trim());
+      console.log("User found:", user ? { id: user.id, username: user.username } : "NOT FOUND");
+      
       if (!user) {
         return res.status(401).json({ error: "Invalid username or password" });
       }
       
       // Direct password comparison (plain text for now)
-      if (user.password !== password) {
+      const passwordMatch = user.password === password.trim();
+      console.log("Password match:", passwordMatch);
+      
+      if (!passwordMatch) {
         return res.status(401).json({ error: "Invalid username or password" });
       }
       
