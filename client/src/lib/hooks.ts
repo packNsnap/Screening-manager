@@ -109,6 +109,17 @@ export function useDeleteScreening() {
   });
 }
 
+export function useUpdateVerificationStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: number; status: string | null }) => 
+      api.updateVerificationStatus(id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['screenings'] });
+    }
+  });
+}
+
 export function useBulkCreateScreenings() {
   const queryClient = useQueryClient();
   return useMutation({

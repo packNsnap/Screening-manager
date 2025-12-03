@@ -34,6 +34,16 @@ export async function deleteScreening(id: number): Promise<void> {
   if (!response.ok) throw new Error('Failed to delete screening');
 }
 
+export async function updateVerificationStatus(id: number, status: string | null): Promise<Screening> {
+  const response = await fetch(`/api/screenings/${id}/verification`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ verification_status: status })
+  });
+  if (!response.ok) throw new Error('Failed to update verification status');
+  return response.json();
+}
+
 export async function bulkCreateScreenings(screenings: InsertScreening[]): Promise<Screening[]> {
   const response = await fetch('/api/screenings/bulk', {
     method: 'POST',

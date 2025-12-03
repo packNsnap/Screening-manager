@@ -14,6 +14,7 @@ import {
   useCreateVerifier,
   useUpdateVerifier,
   useDeleteVerifier,
+  useUpdateVerificationStatus,
   type Screening,
   type Country,
   type Verifier
@@ -41,6 +42,7 @@ interface AppContextType {
   importClosing: (data: any[]) => Promise<void>;
   updateScreeningFees: (id: string, initialPrice: number, additionalFees: number) => Promise<void>;
   bulkAssignVerifier: (screeningIds: string[], verifierId: string) => Promise<number>;
+  updateScreeningVerificationStatus: (id: number, status: string | null) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -65,6 +67,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const createVerifierMutation = useCreateVerifier();
   const updateVerifierMutation = useUpdateVerifier();
   const deleteVerifierMutation = useDeleteVerifier();
+  const updateVerificationStatusMutation = useUpdateVerificationStatus();
 
   useEffect(() => {
     const storedUser = localStorage.getItem('plexus_user');
@@ -230,11 +233,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return assignedCount;
   };
 
+  const updateScreeningVerificationStatus = async (id: number, status: string | null): Promise<void> => {
+    await updateVerificationStatusMutation.mutateAsync({ id, status });
+  };
+
   return (
     <AppContext.Provider value={{
       screenings, countries, verifiers, user,
       login, logout, addScreening, updateScreeningStatus,
-      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing, updateScreeningFees, bulkAssignVerifier
+      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing, updateScreeningFees, bulkAssignVerifier, updateScreeningVerificationStatus
     }}>
       {children}
     </AppContext.Provider>

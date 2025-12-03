@@ -45,7 +45,7 @@ function getAgeStatus(days: number) {
 }
 
 export default function Screenings() {
-  const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier, updateScreeningFees } = useApp();
+  const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier, updateScreeningFees, updateScreeningVerificationStatus } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editFeeOpen, setEditFeeOpen] = useState(false);
@@ -57,12 +57,7 @@ export default function Screenings() {
 
   const handleVerificationStatusChange = async (screeningId: string, status: string | null) => {
     try {
-      const response = await fetch(`/api/screenings/${screeningId}/verification`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ verification_status: status })
-      });
-      if (!response.ok) throw new Error();
+      await updateScreeningVerificationStatus(parseInt(screeningId), status);
       toast({ title: "Updated", description: "Verification status updated" });
     } catch {
       toast({ title: "Error", description: "Failed to update status", variant: "destructive" });
