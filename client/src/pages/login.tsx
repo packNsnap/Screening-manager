@@ -20,16 +20,28 @@ export default function Login() {
     return null;
   }
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Attempting login with:", username); // Debug log
     
-    if (username === "plexususer" && password === "admin321!") {
-      login(username);
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+
+      if (!response.ok) {
+        toast({ title: "Login Failed", description: "Invalid username or password. Please try again.", variant: "destructive" });
+        return;
+      }
+
+      const user = await response.json();
+      login(user.username);
       setLocation("/dashboard");
       toast({ title: "Welcome back", description: "Successfully logged in to Plexus Admin." });
-    } else {
-      toast({ title: "Login Failed", description: "Invalid username or password. Please try again.", variant: "destructive" });
+    } catch (error) {
+      console.error("Login error:", error);
+      toast({ title: "Error", description: "Login failed. Please try again.", variant: "destructive" });
     }
   };
 

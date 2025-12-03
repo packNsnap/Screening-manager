@@ -9,6 +9,33 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   
+  // ===== Auth Routes =====
+  
+  app.post("/api/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ error: "Username and password required" });
+      }
+      
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid username or password" });
+      }
+      
+      // Direct password comparison (plain text for now)
+      if (user.password !== password) {
+        return res.status(401).json({ error: "Invalid username or password" });
+      }
+      
+      res.json({ id: user.id, username: user.username });
+    } catch (error) {
+      console.error("Error during login:", error);
+      res.status(500).json({ error: "Login failed" });
+    }
+  });
+  
   // ===== User Routes =====
   
   app.get("/api/users", async (req, res) => {
