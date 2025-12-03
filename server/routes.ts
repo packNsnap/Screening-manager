@@ -1,8 +1,25 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertScreeningSchema, insertCountrySchema, insertVerifierSchema, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
+
+// API Key authentication middleware for vendor endpoints
+async function validateVendorApiKey(req: Request, res: Response, next: NextFunction) {
+  const apiKey = req.headers['x-api-key'] as string;
+  
+  if (!apiKey) {
+    return res.status(401).json({ error: "Missing X-API-Key header" });
+  }
+  
+  const validKey = await storage.validateApiKey(apiKey);
+  if (!validKey) {
+    return res.status(401).json({ error: "Invalid or inactive API key" });
+  }
+  
+  (req as any).vendorName = validKey.vendor_name;
+  next();
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -325,6 +342,95 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error deleting verifier:", error);
       res.status(500).json({ error: "Failed to delete verifier" });
+    }
+  });
+
+  // ===== API Key Management Routes (Admin) =====
+  
+  app.get("/api/api-keys", async (req, res) => {
+    try {
+      const keys = await storage.getAllApiKeys();
+      res.json(keys.map(k => ({
+        id: k.id,
+        vendor_name: k.vendor_name,
+        api_key: k.api_key.substring(0, 8) + "..." + k.api_key.substring(k.api_key.length - 4),
+        is_active: k.is_active === 1,
+        created_at: k.created_at
+      })));
+    } catch (error) {
+      console.error("Error fetching API keys:", error);
+      res.status(500).json({ error: "Failed to fetch API keys" });
+    }
+  });
+
+  app.post("/api/api-keys", async (req, res) => {
+    try {
+      const { vendor_name } = req.body;
+      if (!vendor_name) {
+        return res.status(400).json({ error: "vendor_name is required" });
+      }
+      const apiKey = await storage.createApiKey(vendor_name);
+      res.status(201).json({
+        id: apiKey.id,
+        vendor_name: apiKey.vendor_name,
+        api_key: apiKey.api_key,
+        is_active: apiKey.is_active === 1,
+        created_at: apiKey.created_at
+      });
+    } catch (error) {
+      console.error("Error creating API key:", error);
+      res.status(500).json({ error: "Failed to create API key" });
+    }
+  });
+
+  app.delete("/api/api-keys/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deactivateApiKey(id);
+      if (!success) {
+        return res.status(404).json({ error: "API key not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deactivating API key:", error);
+      res.status(500).json({ error: "Failed to deactivate API key" });
+    }
+  });
+
+  // ===== Vendor API Routes (API Key Protected) =====
+  
+  app.post("/api/vendor/screenings", validateVendorApiKey, async (req, res) => {
+    try {
+      const validatedData = insertScreeningSchema.parse(req.body);
+      const screening = await storage.createScreening(validatedData);
+      console.log(`Vendor ${(req as any).vendorName} created screening ${screening.screening_id}`);
+      res.status(201).json(screening);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid data", details: error.errors });
+      } else {
+        console.error("Error creating vendor screening:", error);
+        res.status(500).json({ error: "Failed to create screening" });
+      }
+    }
+  });
+
+  app.post("/api/vendor/screenings/bulk", validateVendorApiKey, async (req, res) => {
+    try {
+      const screeningList = z.array(insertScreeningSchema).parse(req.body);
+      const screenings = await storage.bulkCreateScreenings(screeningList);
+      console.log(`Vendor ${(req as any).vendorName} bulk created ${screenings.length} screenings`);
+      res.status(201).json({
+        created: screenings.length,
+        screenings
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid data", details: error.errors });
+      } else {
+        console.error("Error bulk creating vendor screenings:", error);
+        res.status(500).json({ error: "Failed to bulk create screenings" });
+      }
     }
   });
 
