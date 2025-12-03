@@ -18,7 +18,10 @@ export default function VerifierAnalytics() {
 
   // Calculate metrics per verifier
   const verifierMetrics = verifiers.map(verifier => {
-    const assignedScreenings = screenings.filter(s => s.verifier === verifier.name);
+    // Match screenings by verifier name OR verifier ID (some records use ID, some use name)
+    const assignedScreenings = screenings.filter(s => 
+      s.verifier === verifier.name || s.verifier === String(verifier.id)
+    );
     const completedScreenings = assignedScreenings.filter(s => s.status === 'Closed' && s.date_closed);
     const openScreenings = assignedScreenings.filter(s => s.status === 'Open');
     
@@ -103,7 +106,7 @@ export default function VerifierAnalytics() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-display">{totalCompleted}</div>
-              <p className="text-xs text-muted-foreground mt-1">{Math.round((totalCompleted / totalAssigned) * 100)}% completion rate</p>
+              <p className="text-xs text-muted-foreground mt-1">{totalAssigned > 0 ? Math.round((totalCompleted / totalAssigned) * 100) : 0}% completion rate</p>
             </CardContent>
           </Card>
 
