@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign, Calendar, Badge as BadgeIcon } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -47,6 +47,7 @@ function getAgeStatus(days: number) {
 export default function Screenings() {
   const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier, updateScreeningFees, updateScreeningVerificationStatus } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editFeeOpen, setEditFeeOpen] = useState(false);
   const [manualCloseOpen, setManualCloseOpen] = useState(false);
@@ -54,6 +55,7 @@ export default function Screenings() {
   const [editFees, setEditFees] = useState({ initial: 0, additional: 0 });
   const [closeData, setCloseData] = useState({ fees: 0, date: format(new Date(), 'yyyy-MM-dd') });
   const { toast } = useToast();
+  const itemsPerPage = 30;
 
   const handleVerificationStatusChange = async (screeningId: string, status: string | null) => {
     try {
@@ -65,11 +67,22 @@ export default function Screenings() {
   };
 
   // Filter Logic
-  const filteredScreenings = screenings.filter(s => 
+  const allFilteredScreenings = screenings.filter(s => 
     s.applicant_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.country.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
+  // Pagination Logic
+  const totalPages = Math.ceil(allFilteredScreenings.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const filteredScreenings = allFilteredScreenings.slice(startIndex, endIndex);
 
   // New Screening Form State
   const [newScreening, setNewScreening] = useState({
@@ -114,7 +127,7 @@ export default function Screenings() {
 
   const handleExport = () => {
     const headers = ["ID,Applicant,Country,Service,Date Submitted,Status,Total Fee"];
-    const csvContent = filteredScreenings.map(s => 
+    const csvContent = allFilteredScreenings.map(s => 
       `${s.id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.status},${s.total_fee}`
     ).join("\n");
     
@@ -474,6 +487,44 @@ export default function Screenings() {
               </TableBody>
             </Table>
           </CardContent>
+          {allFilteredScreenings.length > itemsPerPage && (
+            <div className="flex items-center justify-between p-4 border-t border-border bg-muted/30">
+              <div className="text-sm text-muted-foreground">
+                Showing {startIndex + 1} to {Math.min(endIndex, allFilteredScreenings.length)} of {allFilteredScreenings.length} screenings
+              </div>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <div className="flex items-center gap-2 px-2">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                    <Button
+                      key={page}
+                      variant={currentPage === page ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(page)}
+                      className="min-w-[40px]"
+                    >
+                      {page}
+                    </Button>
+                  ))}
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
 
         {/* Manual Close Dialog */}
