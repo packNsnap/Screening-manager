@@ -75,7 +75,10 @@ export function useScreenings() {
     queryFn: async () => {
       const data = await api.fetchScreenings();
       return data.map(convertScreening);
-    }
+    },
+    staleTime: 0,
+    gcTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: true
   });
 }
 
@@ -116,6 +119,7 @@ export function useUpdateVerificationStatus() {
       api.updateVerificationStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['screenings'] });
+      queryClient.refetchQueries({ queryKey: ['screenings'] });
     }
   });
 }
