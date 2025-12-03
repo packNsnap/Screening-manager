@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign, Calendar, Badge as BadgeIcon } from "lucide-react";
+import { Search, Download, Filter, Plus, X, CheckCircle, RotateCcw, DollarSign, Calendar, Badge as BadgeIcon, Ban, Trash2 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -45,7 +45,7 @@ function getAgeStatus(days: number) {
 }
 
 export default function Screenings() {
-  const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier, updateScreeningFees, updateScreeningVerificationStatus } = useApp();
+  const { screenings, countries, verifiers, addScreening, updateScreeningStatus, reopenScreening, updateVerifier, updateScreeningFees, updateScreeningVerificationStatus, cancelScreening, deleteScreening } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -359,9 +359,12 @@ export default function Screenings() {
                     <TableCell>{screening.date_submitted}</TableCell>
                     <TableCell>
                       <Badge variant={screening.status === 'Open' ? 'secondary' : 'default'} 
-                        className={screening.status === 'Open' 
-                          ? "bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800" 
-                          : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                        className={
+                          screening.status === 'Open' 
+                            ? "bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800" 
+                            : screening.status === 'Cancelled'
+                              ? "bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-800"
+                              : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
                         }>
                         {screening.status}
                       </Badge>
@@ -480,6 +483,42 @@ export default function Screenings() {
                             <RotateCcw className="w-4 h-4 text-blue-500" />
                           </Button>
                         )}
+                        {screening.status !== 'Cancelled' && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="opacity-0 group-hover:opacity-100"
+                            onClick={async () => {
+                              if (window.confirm(`Cancel screening ${screening.screening_id}? This will zero out all fees.`)) {
+                                try {
+                                  await cancelScreening(screening.id);
+                                  toast({ title: "Screening Cancelled", description: `ID: ${screening.screening_id} - fees zeroed out` });
+                                } catch {
+                                  toast({ title: "Error", description: "Failed to cancel screening", variant: "destructive" });
+                                }
+                              }
+                            }}
+                          >
+                            <Ban className="w-4 h-4 text-orange-500" />
+                          </Button>
+                        )}
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="opacity-0 group-hover:opacity-100"
+                          onClick={async () => {
+                            if (window.confirm(`Delete screening ${screening.screening_id}? This cannot be undone.`)) {
+                              try {
+                                await deleteScreening(screening.id);
+                                toast({ title: "Screening Deleted", description: `ID: ${screening.screening_id} removed` });
+                              } catch {
+                                toast({ title: "Error", description: "Failed to delete screening", variant: "destructive" });
+                              }
+                            }
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4 text-red-500" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>

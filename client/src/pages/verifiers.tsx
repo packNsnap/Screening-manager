@@ -30,32 +30,40 @@ export default function Verifiers() {
   const [selectedVerifier, setSelectedVerifier] = useState<string>('');
   const [bulkAssignIds, setBulkAssignIds] = useState<string>('');
 
-  const handleAddVerifier = () => {
+  const handleAddVerifier = async () => {
     if (!newVerifier.name || newVerifier.countries.length === 0) {
       toast({ title: "Missing fields", description: "Enter name and select at least one country", variant: "destructive" });
       return;
     }
 
-    addVerifier({
-      id: Math.random().toString(36).substr(2, 9),
-      name: newVerifier.name,
-      countries: newVerifier.countries
-    });
-
-    setIsAddOpen(false);
-    setNewVerifier({ name: '', countries: [] });
-    toast({ title: "Verifier Added", description: `${newVerifier.name} has been added.` });
+    try {
+      await addVerifier({
+        name: newVerifier.name,
+        countries: newVerifier.countries
+      });
+      setIsAddOpen(false);
+      setNewVerifier({ name: '', countries: [] });
+      toast({ title: "Verifier Added", description: `${newVerifier.name} has been added.` });
+    } catch (error) {
+      console.error("Add verifier error:", error);
+      toast({ title: "Error", description: "Failed to add verifier. Please try again.", variant: "destructive" });
+    }
   };
 
-  const handleEditSave = () => {
+  const handleEditSave = async () => {
     if (!editingVerifier.name || editingVerifier.countries.length === 0) {
       toast({ title: "Missing fields", description: "Enter name and select at least one country", variant: "destructive" });
       return;
     }
 
-    updateVerifierInfo(editingVerifier.id, editingVerifier.name, editingVerifier.countries);
-    setEditingId(null);
-    toast({ title: "Verifier Updated", description: `${editingVerifier.name} has been updated.` });
+    try {
+      await updateVerifierInfo(editingVerifier.id, editingVerifier.name, editingVerifier.countries);
+      setEditingId(null);
+      toast({ title: "Verifier Updated", description: `${editingVerifier.name} has been updated.` });
+    } catch (error) {
+      console.error("Update verifier error:", error);
+      toast({ title: "Error", description: "Failed to update verifier. Please try again.", variant: "destructive" });
+    }
   };
 
   const handleBulkAssign = () => {
@@ -324,10 +332,15 @@ export default function Verifiers() {
                               size="sm" 
                               variant="ghost"
                               className="text-destructive"
-                              onClick={() => {
+                              onClick={async () => {
                                 if (window.confirm(`Delete ${verifier.name}? This cannot be undone.`)) {
-                                  deleteVerifier(verifier.id);
-                                  toast({ title: "Verifier Deleted", description: `${verifier.name} has been removed.` });
+                                  try {
+                                    await deleteVerifier(verifier.id);
+                                    toast({ title: "Verifier Deleted", description: `${verifier.name} has been removed.` });
+                                  } catch (error) {
+                                    console.error("Delete verifier error:", error);
+                                    toast({ title: "Error", description: "Failed to delete verifier. Please try again.", variant: "destructive" });
+                                  }
                                 }
                               }}
                             >

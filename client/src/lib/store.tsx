@@ -43,6 +43,8 @@ interface AppContextType {
   updateScreeningFees: (id: string, initialPrice: number, additionalFees: number) => Promise<void>;
   bulkAssignVerifier: (screeningIds: string[], verifierId: string) => Promise<number>;
   updateScreeningVerificationStatus: (id: number, status: string | null) => Promise<void>;
+  cancelScreening: (id: string) => Promise<void>;
+  deleteScreening: (id: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -237,11 +239,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await updateVerificationStatusMutation.mutateAsync({ id, status });
   };
 
+  const cancelScreening = async (id: string): Promise<void> => {
+    await updateScreeningMutation.mutateAsync({
+      id: parseInt(id),
+      data: {
+        status: "Cancelled",
+        initial_price: "0",
+        additional_fees: "0",
+        total_fee: "0"
+      }
+    });
+  };
+
+  const deleteScreeningRecord = async (id: string): Promise<void> => {
+    await deleteScreeningMutation.mutateAsync(parseInt(id));
+  };
+
   return (
     <AppContext.Provider value={{
       screenings, countries, verifiers, user,
       login, logout, addScreening, updateScreeningStatus,
-      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing, updateScreeningFees, bulkAssignVerifier, updateScreeningVerificationStatus
+      addCountry, updateCountryPrice, deleteCountry, reopenScreening, updateVerifier, addVerifier, updateVerifierInfo, deleteVerifier, importScreenings, importClosing, updateScreeningFees, bulkAssignVerifier, updateScreeningVerificationStatus, cancelScreening, deleteScreening: deleteScreeningRecord
     }}>
       {children}
     </AppContext.Provider>

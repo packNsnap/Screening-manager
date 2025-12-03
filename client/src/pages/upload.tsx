@@ -26,7 +26,7 @@ export default function BulkUpload() {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'initial' | 'close') => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'initial' | 'close') => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -35,21 +35,37 @@ export default function BulkUpload() {
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
-      complete: (results) => {
-        setTimeout(() => { // Simulate network delay
+      complete: async (results) => {
+        try {
           if (type === 'initial') {
-            // Filter out empty rows
             const validRows = results.data.filter(row => row['Screening ID'] && row['Country'] && row['Service'] && row['Applicant Name']);
-            importScreenings(validRows);
+            if (validRows.length === 0) {
+              toast({ title: "No Valid Data", description: "No valid rows found in the file. Check required columns.", variant: "destructive" });
+              setIsUploading(false);
+              return;
+            }
+            await importScreenings(validRows);
             toast({ title: "Import Successful", description: `Imported ${validRows.length} new records.` });
           } else {
-            // Filter out empty rows
             const validRows = results.data.filter(row => row['Screening ID'] && row['Date Closed']);
-            importClosing(validRows);
+            if (validRows.length === 0) {
+              toast({ title: "No Valid Data", description: "No valid rows found in the file. Check required columns.", variant: "destructive" });
+              setIsUploading(false);
+              return;
+            }
+            await importClosing(validRows);
             toast({ title: "Update Successful", description: `Processed updates for ${validRows.length} records.` });
           }
+        } catch (error) {
+          console.error("Import error:", error);
+          toast({ 
+            title: "Import Failed", 
+            description: error instanceof Error ? error.message : "Failed to import data. Please try again.", 
+            variant: "destructive" 
+          });
+        } finally {
           setIsUploading(false);
-        }, 1000);
+        }
       },
       error: (error) => {
         toast({ title: "Import Failed", description: error.message, variant: "destructive" });

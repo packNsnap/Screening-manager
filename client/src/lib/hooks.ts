@@ -130,6 +130,11 @@ export function useBulkCreateScreenings() {
     mutationFn: api.bulkCreateScreenings,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['screenings'] });
+      queryClient.refetchQueries({ queryKey: ['screenings'] });
+    },
+    onError: (error) => {
+      console.error('Bulk create screenings failed:', error);
+      throw error;
     }
   });
 }
@@ -212,6 +217,11 @@ export function useUpdateVerifier() {
     mutationFn: ({ id, data }: { id: number; data: any }) => api.updateVerifier(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['verifiers'] });
+      queryClient.refetchQueries({ queryKey: ['verifiers'] });
+    },
+    onError: (error) => {
+      console.error('Update verifier failed:', error);
+      throw error;
     }
   });
 }
@@ -222,6 +232,11 @@ export function useDeleteVerifier() {
     mutationFn: api.deleteVerifier,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['verifiers'] });
+      queryClient.refetchQueries({ queryKey: ['verifiers'] });
+    },
+    onError: (error) => {
+      console.error('Delete verifier failed:', error);
+      throw error;
     }
   });
 }
