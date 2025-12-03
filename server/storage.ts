@@ -20,6 +20,7 @@ export interface IStorage {
   getAllUsers(): Promise<User[]>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserPassword(id: number, newPassword: string): Promise<User | undefined>;
   deleteUser(id: number): Promise<boolean>;
   getAllScreenings(): Promise<Screening[]>;
   getScreening(id: number): Promise<Screening | undefined>;
@@ -58,6 +59,14 @@ export class DatabaseStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async updateUserPassword(id: number, newPassword: string): Promise<User | undefined> {
+    const [user] = await db.update(users)
+      .set({ password: newPassword })
+      .where(eq(users.id, id))
+      .returning();
     return user;
   }
 

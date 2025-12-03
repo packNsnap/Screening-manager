@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Lock } from "lucide-react";
+import { Plus, Trash2, Lock, Key } from "lucide-react";
 import { useState, useEffect } from "react";
 
 interface User {
@@ -20,6 +20,8 @@ export default function AdminUsers() {
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+  const [changePasswordUser, setChangePasswordUser] = useState<User | null>(null);
+  const [newPasswordValue, setNewPasswordValue] = useState("");
   const { toast } = useToast();
 
   const fetchUsers = async () => {
@@ -60,6 +62,30 @@ export default function AdminUsers() {
       fetchUsers();
     } catch (error) {
       toast({ title: "Error", description: "Failed to create user", variant: "destructive" });
+    }
+  };
+
+  const handleChangePassword = async (user: User) => {
+    if (!newPasswordValue) {
+      toast({ title: "Error", description: "Please enter a new password", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/users/${user.id}/password`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPasswordValue })
+      });
+
+      if (!response.ok) throw new Error("Failed to change password");
+      
+      toast({ title: "Success", description: `Password for "${user.username}" updated` });
+      setChangePasswordUser(null);
+      setNewPasswordValue("");
+      fetchUsers();
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to change password", variant: "destructive" });
     }
   };
 
@@ -149,35 +175,75 @@ export default function AdminUsers() {
                         <p className="text-xs text-muted-foreground">ID: {user.id}</p>
                       </div>
                     </div>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteTarget(user)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          data-testid={`button-delete-user-${user.id}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogTitle>Delete User</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Are you sure you want to delete user "{deleteTarget?.username}"? This action cannot be undone.
-                        </AlertDialogDescription>
-                        <div className="flex gap-2 justify-end">
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            onClick={() => deleteTarget && handleDeleteUser(deleteTarget)}
-                            data-testid="button-confirm-delete"
+                    <div className="flex gap-2">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setChangePasswordUser(user)}
+                            className="text-primary hover:text-primary hover:bg-primary/10"
+                            data-testid={`button-change-password-${user.id}`}
                           >
-                            Delete
-                          </AlertDialogAction>
-                        </div>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                            <Key className="w-4 h-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Change Password for "{changePasswordUser?.username}"</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                              <Label htmlFor="new-password">New Password</Label>
+                              <Input
+                                id="new-password"
+                                type="password"
+                                placeholder="Enter new password"
+                                value={newPasswordValue}
+                                onChange={(e) => setNewPasswordValue(e.target.value)}
+                                data-testid="input-change-password"
+                              />
+                            </div>
+                            <Button 
+                              className="w-full" 
+                              onClick={() => changePasswordUser && handleChangePassword(changePasswordUser)}
+                              data-testid="button-save-new-password"
+                            >
+                              Save New Password
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeleteTarget(user)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            data-testid={`button-delete-user-${user.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogTitle>Delete User</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to delete user "{deleteTarget?.username}"? This action cannot be undone.
+                          </AlertDialogDescription>
+                          <div className="flex gap-2 justify-end">
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={() => deleteTarget && handleDeleteUser(deleteTarget)}
+                              data-testid="button-confirm-delete"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </div>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
                   </div>
                 ))}
               </div>

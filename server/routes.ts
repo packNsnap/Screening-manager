@@ -36,6 +36,26 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/users/:id/password", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { password } = req.body;
+      
+      if (!password) {
+        return res.status(400).json({ error: "Password is required" });
+      }
+      
+      const user = await storage.updateUserPassword(id, password);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating password:", error);
+      res.status(500).json({ error: "Failed to update password" });
+    }
+  });
+
   app.delete("/api/users/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
