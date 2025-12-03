@@ -38,6 +38,14 @@ export const verifiers = pgTable("verifiers", {
   countries: text("countries").array().notNull().default(sql`ARRAY[]::text[]`),
 });
 
+export const apiKeys = pgTable("api_keys", {
+  id: serial("id").primaryKey(),
+  vendor_name: text("vendor_name").notNull(),
+  api_key: varchar("api_key", { length: 64 }).notNull().unique(),
+  is_active: integer("is_active").notNull().default(1),
+  created_at: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
 });
@@ -57,6 +65,11 @@ export const insertVerifierSchema = createInsertSchema(verifiers).omit({
   id: true,
 });
 
+export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
+  id: true,
+  created_at: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -68,3 +81,6 @@ export type Country = typeof countries.$inferSelect;
 
 export type InsertVerifier = z.infer<typeof insertVerifierSchema>;
 export type Verifier = typeof verifiers.$inferSelect;
+
+export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
+export type ApiKey = typeof apiKeys.$inferSelect;

@@ -8,12 +8,16 @@ import {
   type InsertCountry,
   type Verifier,
   type InsertVerifier,
+  type ApiKey,
+  type InsertApiKey,
   users,
   screenings,
   countries,
-  verifiers
+  verifiers,
+  apiKeys
 } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
+import crypto from "crypto";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -41,6 +45,11 @@ export interface IStorage {
   createVerifier(verifier: InsertVerifier): Promise<Verifier>;
   updateVerifier(id: number, verifier: Partial<InsertVerifier>): Promise<Verifier | undefined>;
   deleteVerifier(id: number): Promise<boolean>;
+  // API Key methods
+  getAllApiKeys(): Promise<ApiKey[]>;
+  createApiKey(vendorName: string): Promise<ApiKey>;
+  validateApiKey(key: string): Promise<ApiKey | undefined>;
+  deactivateApiKey(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -199,6 +208,36 @@ export class DatabaseStorage implements IStorage {
   async deleteVerifier(id: number): Promise<boolean> {
     const result = await db.delete(verifiers).where(eq(verifiers.id, id));
     return result.rowCount !== null && result.rowCount > 0;
+  }
+
+  // API Key methods
+  async getAllApiKeys(): Promise<ApiKey[]> {
+    return await db.select().from(apiKeys).orderBy(desc(apiKeys.created_at));
+  }
+
+  async createApiKey(vendorName: string): Promise<ApiKey> {
+    const key = crypto.randomBytes(32).toString('hex');
+    const [apiKey] = await db.insert(apiKeys).values({
+      vendor_name: vendorName,
+      api_key: key,
+      is_active: 1
+    }).returning();
+    return apiKey;
+  }
+
+  async validateApiKey(key: string): Promise<ApiKey | undefined> {
+    const [apiKey] = await db.select().from(apiKeys).where(
+      and(eq(apiKeys.api_key, key), eq(apiKeys.is_active, 1))
+    );
+    return apiKey;
+  }
+
+  async deactivateApiKey(id: number): Promise<boolean> {
+    const [updated] = await db.update(apiKeys)
+      .set({ is_active: 0 })
+      .where(eq(apiKeys.id, id))
+      .returning();
+    return !!updated;
   }
 }
 
