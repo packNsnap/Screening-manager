@@ -1,16 +1,221 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertScreeningSchema, insertCountrySchema, insertVerifierSchema } from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  // ===== Screening Routes =====
+  
+  app.get("/api/screenings", async (req, res) => {
+    try {
+      const screenings = await storage.getAllScreenings();
+      res.json(screenings);
+    } catch (error) {
+      console.error("Error fetching screenings:", error);
+      res.status(500).json({ error: "Failed to fetch screenings" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post("/api/screenings", async (req, res) => {
+    try {
+      const validatedData = insertScreeningSchema.parse(req.body);
+      const screening = await storage.createScreening(validatedData);
+      res.status(201).json(screening);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid data", details: error.errors });
+      } else {
+        console.error("Error creating screening:", error);
+        res.status(500).json({ error: "Failed to create screening" });
+      }
+    }
+  });
+
+  app.patch("/api/screenings/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const screening = await storage.updateScreening(id, req.body);
+      if (!screening) {
+        return res.status(404).json({ error: "Screening not found" });
+      }
+      res.json(screening);
+    } catch (error) {
+      console.error("Error updating screening:", error);
+      res.status(500).json({ error: "Failed to update screening" });
+    }
+  });
+
+  app.delete("/api/screenings/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteScreening(id);
+      if (!success) {
+        return res.status(404).json({ error: "Screening not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting screening:", error);
+      res.status(500).json({ error: "Failed to delete screening" });
+    }
+  });
+
+  app.post("/api/screenings/bulk", async (req, res) => {
+    try {
+      const screeningList = z.array(insertScreeningSchema).parse(req.body);
+      const screenings = await storage.bulkCreateScreenings(screeningList);
+      res.status(201).json(screenings);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid data", details: error.errors });
+      } else {
+        console.error("Error bulk creating screenings:", error);
+        res.status(500).json({ error: "Failed to bulk create screenings" });
+      }
+    }
+  });
+
+  app.post("/api/screenings/bulk-update", async (req, res) => {
+    try {
+      const updates = req.body; // Array of {screening_id, date_closed, additional_fees}
+      const results = [];
+      
+      for (const update of updates) {
+        const existing = await storage.getScreeningByScreeningId(update.screening_id);
+        if (existing) {
+          const newAdditionalFees = parseFloat(update.additional_fees || "0");
+          const existingAdditionalFees = parseFloat(existing.additional_fees || "0");
+          const totalAdditionalFees = (existingAdditionalFees + newAdditionalFees).toFixed(2);
+          
+          const updated = await storage.updateScreening(existing.id, {
+            status: "Closed",
+            date_closed: update.date_closed,
+            additional_fees: totalAdditionalFees
+          });
+          results.push(updated);
+        }
+      }
+      
+      res.json(results);
+    } catch (error) {
+      console.error("Error bulk updating screenings:", error);
+      res.status(500).json({ error: "Failed to bulk update screenings" });
+    }
+  });
+
+  // ===== Country Routes =====
+  
+  app.get("/api/countries", async (req, res) => {
+    try {
+      const countriesList = await storage.getAllCountries();
+      res.json(countriesList);
+    } catch (error) {
+      console.error("Error fetching countries:", error);
+      res.status(500).json({ error: "Failed to fetch countries" });
+    }
+  });
+
+  app.post("/api/countries", async (req, res) => {
+    try {
+      const validatedData = insertCountrySchema.parse(req.body);
+      const country = await storage.createCountry(validatedData);
+      res.status(201).json(country);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid data", details: error.errors });
+      } else {
+        console.error("Error creating country:", error);
+        res.status(500).json({ error: "Failed to create country" });
+      }
+    }
+  });
+
+  app.patch("/api/countries/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const country = await storage.updateCountry(id, req.body);
+      if (!country) {
+        return res.status(404).json({ error: "Country not found" });
+      }
+      res.json(country);
+    } catch (error) {
+      console.error("Error updating country:", error);
+      res.status(500).json({ error: "Failed to update country" });
+    }
+  });
+
+  app.delete("/api/countries/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteCountry(id);
+      if (!success) {
+        return res.status(404).json({ error: "Country not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting country:", error);
+      res.status(500).json({ error: "Failed to delete country" });
+    }
+  });
+
+  // ===== Verifier Routes =====
+  
+  app.get("/api/verifiers", async (req, res) => {
+    try {
+      const verifiersList = await storage.getAllVerifiers();
+      res.json(verifiersList);
+    } catch (error) {
+      console.error("Error fetching verifiers:", error);
+      res.status(500).json({ error: "Failed to fetch verifiers" });
+    }
+  });
+
+  app.post("/api/verifiers", async (req, res) => {
+    try {
+      const validatedData = insertVerifierSchema.parse(req.body);
+      const verifier = await storage.createVerifier(validatedData);
+      res.status(201).json(verifier);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid data", details: error.errors });
+      } else {
+        console.error("Error creating verifier:", error);
+        res.status(500).json({ error: "Failed to create verifier" });
+      }
+    }
+  });
+
+  app.patch("/api/verifiers/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const verifier = await storage.updateVerifier(id, req.body);
+      if (!verifier) {
+        return res.status(404).json({ error: "Verifier not found" });
+      }
+      res.json(verifier);
+    } catch (error) {
+      console.error("Error updating verifier:", error);
+      res.status(500).json({ error: "Failed to update verifier" });
+    }
+  });
+
+  app.delete("/api/verifiers/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteVerifier(id);
+      if (!success) {
+        return res.status(404).json({ error: "Verifier not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting verifier:", error);
+      res.status(500).json({ error: "Failed to delete verifier" });
+    }
+  });
 
   return httpServer;
 }
