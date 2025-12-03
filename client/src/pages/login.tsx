@@ -29,7 +29,7 @@ export default function Login() {
       setLocation("/dashboard");
       toast({ title: "Welcome back", description: "Successfully logged in to Plexus Admin." });
     } else {
-      toast({ title: "Login Failed", description: "Invalid credentials. Try plexususer / admin321!", variant: "destructive" });
+      toast({ title: "Login Failed", description: "Invalid username or password. Please try again.", variant: "destructive" });
     }
   };
 

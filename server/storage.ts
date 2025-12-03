@@ -16,12 +16,11 @@ import {
 import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
-  // User methods
   getUser(id: number): Promise<User | undefined>;
+  getAllUsers(): Promise<User[]>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  
-  // Screening methods
+  deleteUser(id: number): Promise<boolean>;
   getAllScreenings(): Promise<Screening[]>;
   getScreening(id: number): Promise<Screening | undefined>;
   getScreeningByScreeningId(screeningId: string): Promise<Screening | undefined>;
@@ -29,16 +28,12 @@ export interface IStorage {
   updateScreening(id: number, screening: Partial<InsertScreening>): Promise<Screening | undefined>;
   deleteScreening(id: number): Promise<boolean>;
   bulkCreateScreenings(screeningList: InsertScreening[]): Promise<Screening[]>;
-  
-  // Country methods
   getAllCountries(): Promise<Country[]>;
   getCountry(id: number): Promise<Country | undefined>;
   getCountryByName(country: string): Promise<Country | undefined>;
   createCountry(country: InsertCountry): Promise<Country>;
   updateCountry(id: number, country: Partial<InsertCountry>): Promise<Country | undefined>;
   deleteCountry(id: number): Promise<boolean>;
-  
-  // Verifier methods
   getAllVerifiers(): Promise<Verifier[]>;
   getVerifier(id: number): Promise<Verifier | undefined>;
   createVerifier(verifier: InsertVerifier): Promise<Verifier>;
@@ -47,10 +42,13 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  // User methods
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
@@ -63,7 +61,11 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  // Screening methods
+  async deleteUser(id: number): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id));
+    return result.rowCount !== null && result.rowCount > 0;
+  }
+
   async getAllScreenings(): Promise<Screening[]> {
     return await db.select().from(screenings).orderBy(desc(screenings.created_at));
   }
@@ -121,7 +123,6 @@ export class DatabaseStorage implements IStorage {
     return await db.insert(screenings).values(screeningsWithTotals).returning();
   }
 
-  // Country methods
   async getAllCountries(): Promise<Country[]> {
     return await db.select().from(countries);
   }
@@ -154,7 +155,6 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount !== null && result.rowCount > 0;
   }
 
-  // Verifier methods
   async getAllVerifiers(): Promise<Verifier[]> {
     return await db.select().from(verifiers);
   }

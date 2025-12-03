@@ -11,6 +11,7 @@ import VerifierAnalytics from "@/pages/verifier-analytics";
 import Products from "@/pages/products";
 import Verifiers from "@/pages/verifiers";
 import BulkUpload from "@/pages/upload";
+import AdminUsers from "@/pages/admin-users";
 import Login from "@/pages/login";
 import { AppProvider } from "@/lib/store";
 
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/products" component={Products} />
       <Route path="/verifiers" component={Verifiers} />
       <Route path="/upload" component={BulkUpload} />
+      <Route path="/admin/users" component={AdminUsers} />
       <Route component={NotFound} />
     </Switch>
   );

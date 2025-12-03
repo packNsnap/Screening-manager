@@ -9,7 +9,8 @@ import {
   X,
   Users,
   TrendingUp,
-  BarChart3
+  BarChart3,
+  Settings
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/products", icon: Globe, label: "Products" },
     { href: "/verifiers", icon: Users, label: "Verifiers" },
     { href: "/upload", icon: Upload, label: "Bulk Upload" },
+    { href: "/admin/users", icon: Settings, label: "Admin Users" },
   ];
 
   return (
