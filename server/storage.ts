@@ -138,7 +138,8 @@ export class DatabaseStorage implements IStorage {
         total_fee: (parseFloat(initialPrice) + parseFloat(additionalFees)).toFixed(2)
       };
     });
-    return await db.insert(screenings).values(screeningsWithTotals).returning();
+    // Use onConflictDoNothing to skip duplicate screening_ids
+    return await db.insert(screenings).values(screeningsWithTotals).onConflictDoNothing({ target: screenings.screening_id }).returning();
   }
 
   async getAllCountries(): Promise<Country[]> {
