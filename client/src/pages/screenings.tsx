@@ -69,7 +69,7 @@ export default function Screenings() {
   // Filter Logic
   const allFilteredScreenings = screenings.filter(s => 
     s.applicant_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    s.screening_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.country.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
@@ -126,9 +126,9 @@ export default function Screenings() {
   };
 
   const handleExport = () => {
-    const headers = ["ID,Applicant,Country,Service,Date Submitted,Status,Total Fee"];
+    const headers = ["Screening ID,Applicant,Country,Service,Date Submitted,Status,Total Fee"];
     const csvContent = allFilteredScreenings.map(s => 
-      `${s.id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.status},${s.total_fee}`
+      `${s.screening_id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.status},${s.total_fee}`
     ).join("\n");
     
     const blob = new Blob([headers + "\n" + csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -158,9 +158,9 @@ export default function Screenings() {
       return;
     }
 
-    const headers = ["ID,Applicant,Country,Service,Date Submitted,Date Closed,Initial Price,Additional Fees,Total Fee"];
+    const headers = ["Screening ID,Applicant,Country,Service,Date Submitted,Date Closed,Initial Price,Additional Fees,Total Fee"];
     const csvContent = closedInRange.map(s => 
-      `${s.id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.date_closed},${s.initial_price},${s.additional_fees},${s.total_fee}`
+      `${s.screening_id},"${s.applicant_name}",${s.country},"${s.service}",${s.date_submitted},${s.date_closed},${s.initial_price},${s.additional_fees},${s.total_fee}`
     ).join("\n");
     
     const blob = new Blob([headers + "\n" + csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -347,7 +347,7 @@ export default function Screenings() {
                 {filteredScreenings.map((screening) => (
                   <TableRow key={screening.id} className="hover:bg-muted/50 transition-colors group">
                     <TableCell className="font-medium font-mono text-xs text-muted-foreground">
-                      {screening.id}
+                      {screening.screening_id}
                     </TableCell>
                     <TableCell className="font-medium">
                       {screening.applicant_name}
