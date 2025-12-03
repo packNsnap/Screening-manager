@@ -55,7 +55,7 @@ export default function Screenings() {
   const [closeData, setCloseData] = useState({ fees: 0, date: format(new Date(), 'yyyy-MM-dd') });
   const { toast } = useToast();
 
-  const updateVerificationStatus = async (screeningId: number, status: string | null) => {
+  const handleVerificationStatusChange = async (screeningId: string, status: string | null) => {
     try {
       const response = await fetch(`/api/screenings/${screeningId}/verification`, {
         method: "PATCH",
@@ -395,14 +395,14 @@ export default function Screenings() {
                     <TableCell>
                       {screening.status === 'Closed' ? (
                         <Select 
-                          value={screening.verification_status || ''} 
-                          onValueChange={(value) => updateVerificationStatus(screening.id, value || null)}
+                          value={screening.verification_status || 'none'} 
+                          onValueChange={(value) => handleVerificationStatusChange(screening.id, value === 'none' ? null : value)}
                         >
                           <SelectTrigger className="h-8 text-sm w-[100px]">
                             <SelectValue placeholder="—" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">None</SelectItem>
+                            <SelectItem value="none">None</SelectItem>
                             <SelectItem value="Verified">Verified</SelectItem>
                             <SelectItem value="UTV">UTV</SelectItem>
                           </SelectContent>

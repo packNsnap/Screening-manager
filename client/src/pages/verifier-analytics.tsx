@@ -48,12 +48,14 @@ export default function VerifierAnalytics() {
   // Calculate overall stats
   const totalAssigned = verifierMetrics.reduce((sum, v) => sum + v.total, 0);
   const totalCompleted = verifierMetrics.reduce((sum, v) => sum + v.completed, 0);
-  const avgTurnaroundOverall = Math.round(
-    verifierMetrics.reduce((sum, v) => sum + v.avgTurnaround, 0) / (verifierMetrics.length || 1)
-  );
-  const topPerformer = verifierMetrics.reduce((prev, current) =>
-    current.avgTurnaround < prev.avgTurnaround && current.completed > 0 ? current : prev
-  );
+  const avgTurnaroundOverall = verifierMetrics.length > 0
+    ? Math.round(verifierMetrics.reduce((sum, v) => sum + v.avgTurnaround, 0) / verifierMetrics.length)
+    : 0;
+  const topPerformer = verifierMetrics.length > 0
+    ? verifierMetrics.reduce((prev, current) =>
+        current.avgTurnaround < prev.avgTurnaround && current.completed > 0 ? current : prev
+      )
+    : verifierMetrics[0];
 
   const chartData = verifierMetrics.map(v => ({
     name: v.name.split(' ')[0],

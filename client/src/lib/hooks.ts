@@ -16,6 +16,7 @@ export interface Screening {
   total_fee: number;
   status: string;
   verifier?: string | null;
+  verification_status?: string | null;
   created_at?: Date;
 }
 
@@ -46,6 +47,7 @@ function convertScreening(db: DBScreening): Screening {
     total_fee: parseFloat(db.total_fee),
     status: db.status,
     verifier: db.verifier || undefined,
+    verification_status: db.verification_status || undefined,
     created_at: db.created_at
   };
 }
