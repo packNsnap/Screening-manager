@@ -12,6 +12,7 @@ import Products from "@/pages/products";
 import Verifiers from "@/pages/verifiers";
 import BulkUpload from "@/pages/upload";
 import AdminUsers from "@/pages/admin-users";
+import ApiKeys from "@/pages/api-keys";
 import Login from "@/pages/login";
 import { AppProvider } from "@/lib/store";
 
@@ -27,6 +28,7 @@ function Router() {
       <Route path="/verifiers" component={Verifiers} />
       <Route path="/upload" component={BulkUpload} />
       <Route path="/admin/users" component={AdminUsers} />
+      <Route path="/admin/api-keys" component={ApiKeys} />
       <Route component={NotFound} />
     </Switch>
   );
