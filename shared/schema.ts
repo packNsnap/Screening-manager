@@ -70,6 +70,15 @@ export const insertApiKeySchema = createInsertSchema(apiKeys).omit({
   created_at: true,
 });
 
+export const vendorScreeningSchema = z.object({
+  screening_id: z.string().min(1),
+  applicant_name: z.string().min(1),
+  country: z.string().min(1),
+  service: z.string().min(1),
+  date_submitted: z.string().min(1),
+  status: z.string().default("Open"),
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -84,3 +93,5 @@ export type Verifier = typeof verifiers.$inferSelect;
 
 export type InsertApiKey = z.infer<typeof insertApiKeySchema>;
 export type ApiKey = typeof apiKeys.$inferSelect;
+
+export type VendorScreening = z.infer<typeof vendorScreeningSchema>;

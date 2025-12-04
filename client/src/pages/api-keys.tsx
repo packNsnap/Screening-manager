@@ -288,10 +288,12 @@ export default function ApiKeys() {
   "country": "USA",
   "service": "Employment",
   "date_submitted": "2024-12-03",
-  "initial_price": "150.00",
   "status": "Open"
 }`}
               </pre>
+              <p className="text-sm text-muted-foreground mt-2">
+                All 6 fields are required. Pricing can be added later through the admin portal.
+              </p>
             </div>
             <div>
               <h4 className="font-semibold mb-2">Bulk Upload Endpoint</h4>

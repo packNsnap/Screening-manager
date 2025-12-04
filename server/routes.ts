@@ -1,7 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertScreeningSchema, insertCountrySchema, insertVerifierSchema, insertUserSchema } from "@shared/schema";
+import { insertScreeningSchema, insertCountrySchema, insertVerifierSchema, insertUserSchema, vendorScreeningSchema } from "@shared/schema";
 import { z } from "zod";
 
 // API Key authentication middleware for vendor endpoints
@@ -401,8 +401,13 @@ export async function registerRoutes(
   
   app.post("/api/vendor/screenings", validateVendorApiKey, async (req, res) => {
     try {
-      const validatedData = insertScreeningSchema.parse(req.body);
-      const screening = await storage.createScreening(validatedData);
+      const validatedData = vendorScreeningSchema.parse(req.body);
+      const screeningData = {
+        ...validatedData,
+        initial_price: "0",
+        additional_fees: "0",
+      };
+      const screening = await storage.createScreening(screeningData);
       console.log(`Vendor ${(req as any).vendorName} created screening ${screening.screening_id}`);
       res.status(201).json(screening);
     } catch (error) {
@@ -417,8 +422,13 @@ export async function registerRoutes(
 
   app.post("/api/vendor/screenings/bulk", validateVendorApiKey, async (req, res) => {
     try {
-      const screeningList = z.array(insertScreeningSchema).parse(req.body);
-      const screenings = await storage.bulkCreateScreenings(screeningList);
+      const screeningList = z.array(vendorScreeningSchema).parse(req.body);
+      const screeningsWithDefaults = screeningList.map(s => ({
+        ...s,
+        initial_price: "0",
+        additional_fees: "0",
+      }));
+      const screenings = await storage.bulkCreateScreenings(screeningsWithDefaults);
       console.log(`Vendor ${(req as any).vendorName} bulk created ${screenings.length} screenings`);
       res.status(201).json({
         created: screenings.length,
