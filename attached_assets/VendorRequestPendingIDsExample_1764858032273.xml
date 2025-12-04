@@ -1,0 +1,15 @@
+<BackgroundCheck xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                         xsi:noNamespaceSchemaLocation="VendorRequestPendingIDs.xsd">
+
+<BackgroundSearchPackage>
+    <ProcessingInformation>
+
+        <AccessCredential type="VendorCode">ABC</AccessCredential>
+        <AccessCredential type="UserName">xmluser</AccessCredential>
+        <AccessCredential type="Password">changeme!123</AccessCredential>
+
+    </ProcessingInformation>
+
+</BackgroundSearchPackage>
+
+</BackgroundCheck>

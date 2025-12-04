@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <xs:element name="AcknowledgementResult">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="AcceptedCount" type="xs:nonNegativeInteger"/>
+        <xs:element ref="Rejected" minOccurs="0" maxOccurs="1"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="Rejected">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Item" type="RejectedItemType" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:complexType name="RejectedItemType">
+    <xs:sequence>
+      <xs:element ref="ProviderReferenceId" minOccurs="0" maxOccurs="1"/>
+      <xs:element ref="ProviderTransactionReferenceId" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Reason" type="RejectionReasonType" minOccurs="1" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:simpleType name="RejectionReasonType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="InvalidIdentifier"/>
+      <xs:enumeration value="AuthenticationFailed"/>
+      <xs:enumeration value="ServiceUnavailable"/>
+      <xs:enumeration value="SystemError"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="ProviderReferenceId">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="IdValue" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ProviderTransactionReferenceId">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="IdValue" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

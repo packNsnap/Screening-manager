@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BackgroundCheck xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:noNamespaceSchemaLocation="VendorAcknowledgeScreenings.xsd">
+  <BackgroundSearchPackage>
+    <ProcessingInformation>
+      <AccessCredential type="VendorCode">Vendor code</AccessCredential>
+      <AccessCredential type="UserName">sdfsdfsdfsd</AccessCredential>
+      <AccessCredential type="Password">sdfsdfsdfsdfsd</AccessCredential>
+    </ProcessingInformation>
+    <Screenings>
+      <Screening>
+        <ProviderReferenceId>
+          <IdValue>3813583</IdValue>
+        </ProviderReferenceId>
+        <ProviderTransactionReferenceId>
+          <IdValue>3736888</IdValue>
+        </ProviderTransactionReferenceId>
+      </Screening>
+      <Screening>
+        <ProviderReferenceId>
+          <IdValue>3921456</IdValue>
+        </ProviderReferenceId>
+        <ProviderTransactionReferenceId>
+          <IdValue>3779012</IdValue>
+        </ProviderTransactionReferenceId>
+      </Screening>
+    </Screenings>
+  </BackgroundSearchPackage>
+</BackgroundCheck>

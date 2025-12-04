@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AcknowledgementResult xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                       xsi:noNamespaceSchemaLocation="VendorAcknowledgeScreeningsResult.xsd">
+  <AcceptedCount>2</AcceptedCount>
+  <Rejected>0</Rejected>
+</AcknowledgementResult>
