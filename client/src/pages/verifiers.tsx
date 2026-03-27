@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Edit2, Save, X, Zap } from "lucide-react";
+import { Plus, Trash2, Edit2, Save, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -20,90 +20,39 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Verifiers() {
-  const { verifiers, countries, screenings, addVerifier, updateVerifierInfo, deleteVerifier, bulkAssignVerifier: doBulkAssign } = useApp();
+  const { verifiers, countries, addVerifier, updateVerifierInfo, deleteVerifier } = useApp();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newVerifier, setNewVerifier] = useState({ name: '', countries: [] as string[] });
   const [editingVerifier, setEditingVerifier] = useState<any>(null);
-  const [selectedVerifier, setSelectedVerifier] = useState<string>('');
-  const [bulkAssignIds, setBulkAssignIds] = useState<string>('');
 
-  const handleAddVerifier = async () => {
+  const handleAddVerifier = () => {
     if (!newVerifier.name || newVerifier.countries.length === 0) {
       toast({ title: "Missing fields", description: "Enter name and select at least one country", variant: "destructive" });
       return;
     }
 
-    try {
-      await addVerifier({
-        name: newVerifier.name,
-        countries: newVerifier.countries
-      });
-      setIsAddOpen(false);
-      setNewVerifier({ name: '', countries: [] });
-      toast({ title: "Verifier Added", description: `${newVerifier.name} has been added.` });
-    } catch (error) {
-      console.error("Add verifier error:", error);
-      toast({ title: "Error", description: "Failed to add verifier. Please try again.", variant: "destructive" });
-    }
+    addVerifier({
+      id: Math.random().toString(36).substr(2, 9),
+      name: newVerifier.name,
+      countries: newVerifier.countries
+    });
+
+    setIsAddOpen(false);
+    setNewVerifier({ name: '', countries: [] });
+    toast({ title: "Verifier Added", description: `${newVerifier.name} has been added.` });
   };
 
-  const handleEditSave = async () => {
+  const handleEditSave = () => {
     if (!editingVerifier.name || editingVerifier.countries.length === 0) {
       toast({ title: "Missing fields", description: "Enter name and select at least one country", variant: "destructive" });
       return;
     }
 
-    try {
-      await updateVerifierInfo(editingVerifier.id, editingVerifier.name, editingVerifier.countries);
-      setEditingId(null);
-      toast({ title: "Verifier Updated", description: `${editingVerifier.name} has been updated.` });
-    } catch (error) {
-      console.error("Update verifier error:", error);
-      toast({ title: "Error", description: "Failed to update verifier. Please try again.", variant: "destructive" });
-    }
-  };
-
-  const handleBulkAssign = () => {
-    if (!selectedVerifier) {
-      toast({ title: "Select verifier", description: "Please select a verifier", variant: "destructive" });
-      return;
-    }
-
-    if (!bulkAssignIds.trim()) {
-      toast({ title: "Enter IDs", description: "Paste screening IDs (one per line or comma-separated)", variant: "destructive" });
-      return;
-    }
-
-    // Parse IDs - support both comma-separated and line-separated
-    const ids = bulkAssignIds
-      .split(/[,\n]/)
-      .map(id => id.trim())
-      .filter(id => id.length > 0);
-
-    console.log("Trying to assign IDs:", ids);
-    console.log("Available screenings:", screenings.map(s => ({ id: s.id, screening_id: s.screening_id })));
-
-    const assigned = doBulkAssign(ids, selectedVerifier);
-    
-    if (assigned === 0) {
-      toast({ 
-        title: "No screenings found", 
-        description: `Could not find screenings with IDs: ${ids.join(", ")}. Check the Screenings tab for correct IDs.`,
-        variant: "destructive"
-      });
-    } else {
-      toast({ 
-        title: "Screenings Assigned", 
-        description: `Successfully assigned ${assigned} screening(s)` 
-      });
-    }
-
-    setIsBulkAssignOpen(false);
-    setBulkAssignIds('');
-    setSelectedVerifier('');
+    updateVerifierInfo(editingVerifier.id, editingVerifier.name, editingVerifier.countries);
+    setEditingId(null);
+    toast({ title: "Verifier Updated", description: `${editingVerifier.name} has been updated.` });
   };
 
   return (
@@ -114,67 +63,7 @@ export default function Verifiers() {
             <h1 className="text-3xl font-display font-bold text-foreground">Verifiers</h1>
             <p className="text-muted-foreground mt-2">Manage verification team and their assigned countries.</p>
           </div>
-          <div className="flex gap-2">
-            <Dialog open={isBulkAssignOpen} onOpenChange={setIsBulkAssignOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <Zap className="w-4 h-4" />
-                  Bulk Assign
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                  <DialogTitle>Bulk Assign Screenings to Verifier</DialogTitle>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="verifier-select" className="text-right">Verifier</Label>
-                    <Select 
-                      onValueChange={setSelectedVerifier}
-                      value={selectedVerifier}
-                    >
-                      <SelectTrigger className="col-span-3">
-                        <SelectValue placeholder="Select verifier" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {verifiers.map(v => (
-                          <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="screening-ids">Screening IDs</Label>
-                    <textarea 
-                      id="screening-ids"
-                      value={bulkAssignIds}
-                      onChange={e => setBulkAssignIds(e.target.value)}
-                      placeholder="Paste screening IDs here (one per line or comma-separated)&#10;Example: SCR-2024-001, SCR-2024-002, SCR-2024-003"
-                      className="w-full h-32 p-3 border border-border rounded-md font-mono text-sm bg-background text-foreground"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Use these available Screening IDs:
-                    </p>
-                    <div className="bg-muted/50 p-2 rounded text-xs font-mono space-y-1">
-                      {screenings.length > 0 ? (
-                        screenings.map(s => (
-                          <div key={s.id} className="text-muted-foreground">
-                            {s.id} ({s.applicant_name})
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-muted-foreground">No screenings available</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsBulkAssignOpen(false)}>Cancel</Button>
-                  <Button onClick={handleBulkAssign}>Assign Screenings</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-            <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
               <Button className="gap-2">
                 <Plus className="w-4 h-4" />
@@ -224,8 +113,7 @@ export default function Verifiers() {
                 <Button type="submit" onClick={handleAddVerifier}>Save Verifier</Button>
               </DialogFooter>
             </DialogContent>
-            </Dialog>
-          </div>
+          </Dialog>
         </div>
 
         <Card>
@@ -332,15 +220,10 @@ export default function Verifiers() {
                               size="sm" 
                               variant="ghost"
                               className="text-destructive"
-                              onClick={async () => {
+                              onClick={() => {
                                 if (window.confirm(`Delete ${verifier.name}? This cannot be undone.`)) {
-                                  try {
-                                    await deleteVerifier(verifier.id);
-                                    toast({ title: "Verifier Deleted", description: `${verifier.name} has been removed.` });
-                                  } catch (error) {
-                                    console.error("Delete verifier error:", error);
-                                    toast({ title: "Error", description: "Failed to delete verifier. Please try again.", variant: "destructive" });
-                                  }
+                                  deleteVerifier(verifier.id);
+                                  toast({ title: "Verifier Deleted", description: `${verifier.name} has been removed.` });
                                 }
                               }}
                             >

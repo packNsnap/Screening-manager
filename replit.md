@@ -2,107 +2,100 @@
 
 ## Overview
 
-This is a screening management and revenue dashboard application built for tracking background screening cases across multiple countries. The system manages screenings from submission through completion, tracks verifier assignments, handles pricing by country/service, and provides analytics on turnaround times and revenue metrics.
+The Plexus Global NetForce Tracker is a screening management and revenue dashboard for managing background screening workflows. It allows staff to track screening requests, manage country-based pricing, monitor verifiers, analyze turnaround times (ETA analytics), and bulk import/export screening data.
 
-The application uses a full-stack TypeScript architecture with React on the frontend and Express on the backend, connected to a PostgreSQL database via Drizzle ORM.
+The app is built as a full-stack TypeScript monorepo with a React frontend and an Express backend. Currently the app is in a **prototype state** — all data is managed via a React Context + localStorage store using mock data, with no live backend API routes yet wired up. The backend scaffolding (Express + Drizzle ORM + PostgreSQL) is in place and ready for real data integration.
+
+Key features:
+- Login-protected admin portal (hardcoded credentials currently)
+- Dashboard with revenue summaries, open/closed screening counts, and business-days tracking
+- Screenings CRUD: add, close, reopen, assign verifiers, CSV export
+- Products (country pricing) management
+- Verifiers management
+- ETA Analytics: calendar/business day turnaround stats by country
+- Bulk CSV upload for initial screening intake and closing updates
+
+---
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
 
+---
+
 ## System Architecture
 
-### Frontend Architecture
+### Frontend (React + Vite)
 
-**Technology Stack:**
-- **Framework:** React 18 with TypeScript
-- **Build Tool:** Vite
-- **Routing:** Wouter (lightweight client-side routing)
-- **State Management:** React Context API with custom hooks
-- **Data Fetching:** TanStack Query (React Query) for server state management
-- **UI Components:** shadcn/ui with Radix UI primitives
-- **Styling:** Tailwind CSS v4 with CSS variables for theming
-- **Charts:** Recharts for data visualization
+- **Framework**: React 18 with TypeScript, bundled by Vite
+- **Routing**: `wouter` (lightweight client-side routing)
+- **State Management**: React Context API (`AppProvider` / `useApp`) backed by `localStorage` for persistence across sessions. This is intentionally a prototype approach — the plan is to migrate to real API-backed state via TanStack Query when backend routes are wired.
+- **Data Fetching**: TanStack React Query is installed and configured (`queryClient.ts`) but currently unused for data (no live API routes yet). It's ready to be activated when backend APIs are added.
+- **UI Components**: shadcn/ui (New York style) over Radix UI primitives, styled with Tailwind CSS v4
+- **Charts**: Recharts for bar/line charts on Dashboard and Analytics pages
+- **CSV Handling**: PapaParse for bulk upload parsing; native CSV blob creation for exports
+- **Fonts**: Inter (body) and Space Grotesk (display) from Google Fonts
 
-**Design Decisions:**
-- **Component Library:** Uses shadcn/ui for consistent, accessible components that are copied into the project rather than installed as dependencies
-- **Type Safety:** Full TypeScript coverage with shared types between frontend and backend via the `shared` directory
-- **State Management:** Hybrid approach using React Context for auth/app state and React Query for server data caching
-- **Responsive Design:** Mobile-first approach with collapsible sidebar navigation
+**Page structure**:
+| Route | Page | Purpose |
+|---|---|---|
+| `/` | Login | Authentication gate |
+| `/dashboard` | Dashboard | KPIs, revenue charts, recent screenings |
+| `/screenings` | Screenings | Full CRUD, filtering, closing workflow |
+| `/analytics` | Analytics | ETA turnaround stats by country |
+| `/products` | Products | Country price catalog management |
+| `/verifiers` | Verifiers | Verifier profiles and country assignments |
+| `/upload` | BulkUpload | CSV import for new screenings and bulk closings |
 
-### Backend Architecture
+### Backend (Express + TypeScript)
 
-**Technology Stack:**
-- **Runtime:** Node.js with TypeScript
-- **Framework:** Express.js
-- **Database ORM:** Drizzle ORM with Neon serverless driver
-- **Validation:** Zod schemas with drizzle-zod integration
-- **Build:** esbuild for production bundling
+- **Server**: Express.js running via `tsx` in development, compiled with esbuild for production
+- **Structure**: Routes defined in `server/routes.ts` (currently empty placeholder), static file serving in `server/static.ts`, Vite dev middleware in `server/vite.ts`
+- **Storage Interface**: `server/storage.ts` defines an `IStorage` interface with a `MemStorage` in-memory implementation. This is the intended extension point — swap `MemStorage` for a Drizzle-backed `DbStorage` when ready.
+- **Build**: Custom `script/build.ts` runs Vite for the client and esbuild for the server, bundling a selected allowlist of server dependencies for faster cold starts.
 
-**Design Decisions:**
-- **API Structure:** RESTful API with routes organized by resource type (screenings, countries, verifiers, users)
-- **Authentication:** Simple session-based auth with plain-text passwords (not production-ready)
-- **Database Access:** Repository pattern implemented via `storage.ts` interface for data access abstraction
-- **Development/Production Split:** Vite dev server in development, static file serving in production
-- **Bundle Optimization:** Selected dependencies are bundled with esbuild to reduce cold start times
+### Database
 
-**Key Routes:**
-- `/api/login` - Authentication
-- `/api/screenings` - CRUD operations for screenings with bulk operations support
-- `/api/countries` - Country pricing management
-- `/api/verifiers` - Verifier management and assignment
-- `/api/users` - User administration
+- **ORM**: Drizzle ORM with PostgreSQL dialect (`@neondatabase/serverless`)
+- **Schema**: Defined in `shared/schema.ts`. Currently only has a `users` table. The original Python/Streamlit prototype (see `attached_assets/`) had `screenings`, `country_prices`, and `users` tables — these need to be migrated into Drizzle schema.
+- **Migrations**: `drizzle-kit push` via `db:push` script
+- **Connection**: Requires `DATABASE_URL` environment variable (Neon serverless PostgreSQL)
 
-### Database Schema
+### Authentication
 
-**Tables:**
+- Currently prototype-only: hardcoded check (`username === "plexususer" && password === "admin321!"`) in the Login page component with state stored in localStorage.
+- `connect-pg-simple` and `express-session` are listed as dependencies, indicating the intent to add proper session-based auth backed by PostgreSQL.
+- `passport` and `passport-local` are also in the dependency list for proper auth implementation.
 
-1. **users**
-   - Primary authentication table
-   - Fields: id (serial), username (unique), password (plain text)
+### Shared Code
 
-2. **screenings**
-   - Core business entity tracking background checks
-   - Fields: id, screening_id (unique), country, service, applicant_name, date_submitted, date_closed, initial_price, additional_fees, total_fee, status, verifier, verification_status
-   - Statuses: Open, Closed, Cancelled
-   - Verification statuses: Verified, UTV (Unable to Verify), null
+- `shared/schema.ts`: Single source of truth for DB schema types, shared between server and client via the `@shared/*` path alias.
 
-3. **countries**
-   - Pricing catalog for services by country
-   - Fields: id, country (unique), price
+---
 
-4. **verifiers**
-   - Personnel assigned to verify screenings
-   - Fields: id, name (unique), countries (text array)
+## External Dependencies
 
-**Design Decisions:**
-- **Decimal Precision:** Uses PostgreSQL decimal type with precision 10, scale 2 for all monetary values
-- **Dates:** Stores dates as date type (not timestamps) for submitted/closed dates
-- **Denormalization:** Country pricing duplicated in screening records for historical accuracy
-- **Array Types:** Uses PostgreSQL array type for verifier countries assignment
+| Dependency | Purpose |
+|---|---|
+| `@neondatabase/serverless` | Neon PostgreSQL serverless driver |
+| `drizzle-orm` + `drizzle-kit` | ORM and migration toolkit |
+| `drizzle-zod` | Auto-generate Zod schemas from Drizzle table definitions |
+| `@tanstack/react-query` | Server state management / data fetching (installed, ready to use) |
+| `wouter` | Lightweight React router |
+| `recharts` | Charts for dashboard and analytics |
+| `papaparse` | CSV parsing for bulk upload |
+| `shadcn/ui` + Radix UI | Accessible, composable UI component library |
+| `tailwindcss` v4 | Utility-first CSS styling |
+| `lucide-react` | Icon set |
+| `date-fns` | Date manipulation (business days, formatting) |
+| `express-session` + `connect-pg-simple` | Session management with PostgreSQL store (not yet implemented) |
+| `passport` + `passport-local` | Authentication middleware (not yet implemented) |
+| `@replit/vite-plugin-runtime-error-modal` | Replit dev tooling |
+| `@replit/vite-plugin-cartographer` | Replit dev tooling (dev only) |
+| `@replit/vite-plugin-dev-banner` | Replit dev tooling (dev only) |
 
-### External Dependencies
+### Environment Variables Required
 
-**Database:**
-- **Neon Serverless PostgreSQL:** Primary database using `@neondatabase/serverless` driver
-- Configuration: Connection string via `DATABASE_URL` environment variable
-- WebSocket support: Uses `ws` package for Neon's WebSocket connection protocol
-
-**Third-Party Services:**
-- None currently integrated (references to Streamlit in attached assets suggest potential migration from Python-based system)
-
-**Development Tools:**
-- **Replit Integration:** Custom Vite plugins for Replit-specific features (cartographer, dev banner, runtime error overlay)
-- **Meta Image Plugin:** Custom plugin for OpenGraph image URL handling in Replit deployments
-
-**Key NPM Packages:**
-- **UI Framework:** Radix UI primitives for accessible components
-- **Data Handling:** Papa Parse for CSV import/export, date-fns for date manipulation
-- **Form Handling:** React Hook Form with Hookform Resolvers
-- **PDF Generation:** jsPDF and html2canvas for analytics export
-- **Excel Export:** xlsx for spreadsheet generation
-
-**Build and Development:**
-- **TypeScript:** Strict mode enabled with path aliases for cleaner imports
-- **Module System:** ESM throughout (type: "module" in package.json)
-- **Hot Module Replacement:** Vite HMR for development with custom error handling
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string (Neon format) |
